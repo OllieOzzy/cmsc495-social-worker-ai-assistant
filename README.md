@@ -59,6 +59,14 @@ The wheel includes the frontend, backend, PDF template, and generation prompt.
 Ollama and its model are installed separately and are only needed for AI-assisted
 drafting. See the [Ollama guide](docs/LOCAL-OLLAMA-SETUP.md) to choose another model.
 
+## Document Import
+
+On the OCR feature branch, **Import document** accepts PNG, JPEG, and PDF files.
+Extract text locally, correct the preview, then explicitly append it to or replace
+Session Notes. Ollama is not required for extraction or manual drafting.
+See the [document import guide](docs/DOCUMENT-IMPORT.md) for setup, limits, and
+the remaining handwriting accuracy checks. The published 1.1.0 wheel predates this feature.
+
 ## 🗂️ Repository Structure
 
 ```text
@@ -78,6 +86,7 @@ drafting. See the [Ollama guide](docs/LOCAL-OLLAMA-SETUP.md) to choose another m
 │       └── ⚙️ live-ollama.yml
 ├── 📁 docs/
 │   ├── 📄 LOCAL-OLLAMA-SETUP.md
+│   ├── 📄 DOCUMENT-IMPORT.md
 │   └── 📁 templates/
 │       └── 📋 School_Social_Work_DAP_Session_Note.pdf
 ├── 📁 scripts/
@@ -93,6 +102,7 @@ drafting. See the [Ollama guide](docs/LOCAL-OLLAMA-SETUP.md) to choose another m
 │       │   ├── 📁 api/
 │       │   │   ├── 🐍 __init__.py
 │       │   │   ├── 🐍 health.py
+│       │   │   ├── 🐍 documents.py
 │       │   │   └── 🐍 reports.py
 │       │   ├── 📁 db/
 │       │   │   ├── 🐍 __init__.py
@@ -109,14 +119,20 @@ drafting. See the [Ollama guide](docs/LOCAL-OLLAMA-SETUP.md) to choose another m
 │       │   │   └── 📁 prompts/
 │       │   │       ├── 📄 README.md
 │       │   │       └── 📝 dap_generation.txt
+│       │   ├── 📁 ocr/
+│       │   │   ├── 🐍 __init__.py
+│       │   │   ├── 🐍 service.py
+│       │   │   └── 🐍 worker.py
 │       │   └── 📁 schemas/
 │       │       ├── 🐍 __init__.py
+│       │       ├── 🐍 documents.py
 │       │       └── 🐍 reports.py
 │       └── 📁 frontend/
 │           ├── 📄 README.md
 │           ├── 🐍 __init__.py
 │           ├── 🐍 api_client.py
 │           ├── 🐍 app.py
+│           ├── 🐍 document_import.py
 │           ├── 🐍 forms.py
 │           ├── 🐍 reports.py
 │           └── 🐍 sidebar.py
@@ -395,7 +411,5 @@ See the [changelog](CHANGELOG.md) for the changes since `1.0.0` and upgrade note
 
 ## Future Improvements
 
-- **Document scanning with OCR.** Extract text from scanned documents and review
-  it before using it as session notes in the app.
 - **Containerization with Docker Compose.** Run the Streamlit frontend,
   FastAPI backend, and Ollama as separate containers on one machine.

@@ -119,6 +119,24 @@ flowchart LR
     style API fill:#FDF4FF,stroke:#E879F9,color:#000000
 ```
 
+## Document Text Extraction
+
+`POST /documents/extract-text` accepts raw PNG, JPEG, or PDF bytes, validates
+contents and the 10 MiB upload limit, and returns `text`, `pages`, and `warnings`.
+It does not save a report. Responses use `Cache-Control: no-store`.
+
+Recognition runs in a local child process with a 120-second deadline, at most
+5 pages, and at most 20 million pixels per rendered page. Uploads are not saved
+to disk. One extraction per backend process is allowed at a time; a busy request
+returns `429` and `Retry-After`. Document errors return `422`, oversized uploads
+`413`, unsupported signatures `415`, unavailable dependencies `503`, and worker
+timeouts `504`. The renderer processes PDF pages rather than relying solely on
+embedded text. Ollama is not involved.
+
+See [document import](../../../docs/DOCUMENT-IMPORT.md) for setup, data handling,
+handwriting limitations, frontend review, and tests. This 1.1.0-based route is
+unauthenticated; add the account dependency when merging into the 2.0.0 branch.
+
 ## Local Setup
 
 Run all commands in this guide from the **repository root**, which contains

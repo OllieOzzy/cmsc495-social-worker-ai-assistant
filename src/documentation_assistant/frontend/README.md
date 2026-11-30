@@ -141,6 +141,20 @@ flowchart LR
     style API fill:#FDF4FF,stroke:#E879F9,color:#000000
 ```
 
+## Document Import
+
+The Session Notes form includes **Import document**. Browse or drag and drop a
+PNG, JPEG, or PDF, click **Extract text**, correct the preview, and click
+**Insert into Session Notes**. **Append** preserves existing notes; **Replace**
+overwrites them. Pending Session Details are retained, and the combined notes
+must fit the 4,000-character limit. Extraction and insertion do not save a report.
+
+The controls live in `document_import.py`; report entry calls this module from
+inside its form to preserve unsaved widget values. Uploaded bytes use the
+existing API client and its loopback proxy policy. No extraction text is stored
+in a shared cache. See the [document import guide](../../../docs/DOCUMENT-IMPORT.md)
+for setup, limits, recognition quality, and tests.
+
 ## Local Setup
 
 Run the commands from the repository root, where `requirements.txt` is located.
