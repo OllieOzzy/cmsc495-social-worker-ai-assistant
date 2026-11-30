@@ -58,6 +58,10 @@ def ui(monkeypatch):
     )
     monkeypatch.setattr(reports, "report_download", Mock())
     monkeypatch.setattr(reports, "color_expander", Mock())
+    monkeypatch.setattr(reports, "clear_document_import", Mock())
+    monkeypatch.setattr(reports, "apply_pending_import", Mock())
+    monkeypatch.setattr(reports, "render_document_import", Mock(return_value=None))
+    monkeypatch.setattr(reports, "handle_document_import", Mock(return_value=False))
     return streamlit
 
 
