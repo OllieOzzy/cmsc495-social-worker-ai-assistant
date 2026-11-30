@@ -9,6 +9,12 @@ from documentation_assistant import OLLAMA_REQUEST_TIMEOUT_SECONDS
 
 from .api_client import request_api
 from .auth_state import is_admin, owns_report
+from .document_import import (
+    apply_pending_import,
+    clear_document_import,
+    handle_document_import,
+    render_document_import,
+)
 from .forms import color_expander, session_details
 
 DAP_FIELDS = {
@@ -23,6 +29,7 @@ _GENERATION_API_TIMEOUT = OLLAMA_REQUEST_TIMEOUT_SECONDS + 15
 
 def show_saved_report(report):
     """Clear pending entry state and open the saved report for review."""
+    clear_document_import()
     st.session_state.pop("note_entry", None)
     st.session_state.pop("pending_report_id", None)
     st.session_state["report"] = report
@@ -38,6 +45,7 @@ def open_report(report_id):
 
 def reset_report_entry():
     """Clear the current selection and reset the note entry widgets."""
+    clear_document_import()
     st.session_state.pop("report", None)
     st.session_state.pop("note_entry", None)
     st.session_state.pop("pending_report_id", None)
@@ -56,13 +64,17 @@ def new_report():
     report_id = prefill.get("report_id")
     form_version = st.session_state.get("note_entry_version", 0)
     form_key = f"new_report_{form_version}"
+    notes_key = f"notes_{form_key}"
+    apply_pending_import(form_key, notes_key)
     with st.form(form_key, enter_to_submit=False):
         notes = st.text_area(
             ":material/description: Session Notes",
             value=prefill.get("notes", ""),
             height=480,
             max_chars=4000,
+            key=notes_key,
         )
+        import_action = render_document_import(form_key)
         metadata = session_details(prefill.get("metadata") or {}, form_key=form_key)
         if report_id:
             st.caption(
@@ -78,7 +90,10 @@ def new_report():
             )
             discard = st.form_submit_button("Discard changes", icon=":material/undo:")
 
+    if handle_document_import(import_action, form_key, notes):
+        return
     if discard:
+        clear_document_import()
         # A new form key restores the notes and details from the form's prefill.
         st.session_state["note_entry_version"] = form_version + 1
         st.session_state["report_notice"] = "Unsaved changes discarded."
@@ -107,6 +122,7 @@ def new_report():
                     timeout=_GENERATION_API_TIMEOUT,
                 )
         if updated is not None:
+            clear_document_import()
             st.session_state.pop("note_entry")
             st.session_state["report"] = updated
             st.session_state["report_notice"] = "Draft updated."

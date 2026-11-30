@@ -7,7 +7,7 @@ import streamlit as st
 
 
 def clear_session(notice: str | None = None) -> None:
-    """Remove credentials, reports, notes, filters, and widget state together.
+    """Remove credentials, reports, notes, document imports, and widget state together.
 
     HTTP clients hold no tokens or report data and may safely keep their pooled
     connections. Do not clear a shared cache or modify client default headers.

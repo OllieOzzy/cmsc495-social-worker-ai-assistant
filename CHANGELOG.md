@@ -20,6 +20,13 @@ This major release introduces authentication and account-based access.
 
 ### Added
 
+- Local document import for signed-in users: PNG, JPEG, and PDF recognition,
+  editable text review, and explicit Append/Replace insertion into Session Notes.
+  Extraction runs without Ollama and does not save a report. Upload, page,
+  pixel, output, and worker-time limits bound processing. Sessions are rechecked
+  before returning previews; private import state is cleared on sign-out or expiry.
+- Regression tests for authenticated imports and session revocation during OCR,
+  plus real PNG/PDF recognition in the installed-wheel validation.
 - Authentication failure history in the existing administrator audit view:
   failed and throttled logins and current-password attempts, including unknown
   usernames, without credential values or report content. Authentication entries

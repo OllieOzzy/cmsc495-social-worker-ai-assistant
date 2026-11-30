@@ -166,6 +166,15 @@ The health endpoint remains public for startup checks.
 See the [backend account guide](src/documentation_assistant/backend/README.md#local-account-setup)
 and [frontend guide](src/documentation_assistant/frontend/README.md#accounts-and-permissions).
 
+## Document Import
+
+After signing in, **Import document** accepts PNG, JPEG, and PDF files.
+Extract text locally, correct the preview, then explicitly append it to or replace
+Session Notes. Ollama is not required for extraction or manual drafting.
+See the [document import guide](docs/DOCUMENT-IMPORT.md) for setup, limits, and
+the remaining handwriting accuracy checks. Extraction rechecks the initiating
+session before returning its preview; logout and expiry clear private import state.
+
 ## 🗂️ Repository Structure
 
 ```text
@@ -185,6 +194,7 @@ and [frontend guide](src/documentation_assistant/frontend/README.md#accounts-and
 │       └── ⚙️ live-ollama.yml
 ├── 📁 docs/
 │   ├── 📄 LOCAL-OLLAMA-SETUP.md
+│   ├── 📄 DOCUMENT-IMPORT.md
 │   └── 📁 templates/
 │       └── 📋 School_Social_Work_DAP_Session_Note.pdf
 ├── 📁 scripts/
@@ -201,6 +211,7 @@ and [frontend guide](src/documentation_assistant/frontend/README.md#accounts-and
 │       │   │   ├── 🐍 __init__.py
 │       │   │   ├── 🐍 auth.py
 │       │   │   ├── 🐍 health.py
+│       │   │   ├── 🐍 documents.py
 │       │   │   ├── 🐍 reports.py
 │       │   │   ├── 🐍 users.py
 │       │   │   └── 🐍 validation.py
@@ -228,10 +239,15 @@ and [frontend guide](src/documentation_assistant/frontend/README.md#accounts-and
 │       │   │   └── 📁 prompts/
 │       │   │       ├── 📄 README.md
 │       │   │       └── 📝 dap_generation.txt
+│       │   ├── 📁 ocr/
+│       │   │   ├── 🐍 __init__.py
+│       │   │   ├── 🐍 service.py
+│       │   │   └── 🐍 worker.py
 │       │   └── 📁 schemas/
 │       │       ├── 🐍 __init__.py
 │       │       ├── 🐍 audit.py
 │       │       ├── 🐍 auth.py
+│       │       ├── 🐍 documents.py
 │       │       └── 🐍 reports.py
 │       └── 📁 frontend/
 │           ├── 📄 README.md
@@ -242,6 +258,7 @@ and [frontend guide](src/documentation_assistant/frontend/README.md#accounts-and
 │           ├── 🐍 audit.py
 │           ├── 🐍 auth.py
 │           ├── 🐍 auth_state.py
+│           ├── 🐍 document_import.py
 │           ├── 🐍 forms.py
 │           ├── 🐍 reports.py
 │           ├── 🐍 sidebar.py
@@ -562,7 +579,5 @@ Version 2.0.0 introduces authenticated, account-based access. See the
 
 ## Future Improvements
 
-- **Document scanning with OCR.** Extract text from scanned documents and review
-  it before using it as session notes in the app.
 - **Containerization with Docker Compose.** Run the Streamlit frontend,
   FastAPI backend, and Ollama as separate containers on one machine.

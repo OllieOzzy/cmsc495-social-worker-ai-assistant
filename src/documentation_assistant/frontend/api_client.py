@@ -73,7 +73,9 @@ def _validation_message(detail: list) -> str | None:
     return "\n\n".join(messages) or None
 
 
-def request_api(method, path, *, payload=None, params=None, timeout=10, raw=False):
+def request_api(
+    method, path, *, payload=None, params=None, timeout=10, raw=False, content=None
+):
     """Send a FastAPI request and show an error in Streamlit if it fails.
 
     Return decoded JSON by default, the HTTP response when raw is True, or
@@ -90,13 +92,16 @@ def request_api(method, path, *, payload=None, params=None, timeout=10, raw=Fals
             headers["Authorization"] = f"Bearer {token}"
         # Loopback traffic stays on this computer. Remote backends retain
         # environment proxy and certificate settings, including NO_PROXY.
+        options = {"json": payload, "params": params, "timeout": timeout}
+        if content is not None:
+            # Raw upload bytes avoid multipart buffering on the extraction API.
+            options.pop("json")
+            options["content"] = content
+            headers["Content-Type"] = "application/octet-stream"
+        if headers:
+            options["headers"] = headers
         response = _get_http_client(trust_env=not _is_loopback_url(API_URL)).request(
-            method,
-            f"{API_URL}{path}",
-            json=payload,
-            params=params,
-            timeout=timeout,
-            **({"headers": headers} if headers else {}),
+            method, f"{API_URL}{path}", **options
         )
         response.raise_for_status()
     except httpx.HTTPStatusError as exc:
@@ -108,7 +113,18 @@ def request_api(method, path, *, payload=None, params=None, timeout=10, raw=Fals
             f"The server could not complete the request ({exc.response.status_code})."
         )
         # Preserve actionable validation, report conflict, and generation errors.
-        if exc.response.status_code in (401, 403, 409, 422, 429, 502, 503, 504):
+        if exc.response.status_code in (
+            401,
+            403,
+            409,
+            413,
+            415,
+            422,
+            429,
+            502,
+            503,
+            504,
+        ):
             try:
                 body = exc.response.json()
             except ValueError:
