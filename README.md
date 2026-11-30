@@ -282,6 +282,8 @@ session before returning its preview; logout and expiry clear private import sta
     │   ├── 🧪 test_frontend_user_roles.py
     │   ├── 🧪 test_frontend_recovery.py
     │   ├── 🧪 test_frontend_reports.py
+    │   ├── 🧪 test_document_import_api.py
+    │   ├── 🧪 test_frontend_document_import.py
     │   ├── 🧪 test_health_api.py
     │   ├── 🧪 test_report_pdf.py
     │   ├── 🧪 test_password_reset_api.py
@@ -304,12 +306,14 @@ session before returning its preview; logout and expiry clear private import sta
         ├── 🧪 test_auth_service.py
         ├── 🧪 test_db_connection.py
         ├── 🧪 test_drafts.py
+        ├── 🧪 test_document_ocr.py
         ├── 🧪 test_frontend_api_client.py
         ├── 🧪 test_frontend_account.py
         ├── 🧪 test_frontend_app.py
         ├── 🧪 test_frontend_audit.py
         ├── 🧪 test_frontend_auth.py
         ├── 🧪 test_frontend_forms.py
+        ├── 🧪 test_frontend_document_import.py
         ├── 🧪 test_frontend_reports.py
         ├── 🧪 test_frontend_sidebar.py
         ├── 🧪 test_frontend_users.py
@@ -340,6 +344,7 @@ flowchart TD
     AI["Local Ollama"]
     DB[("Local SQLite<br/>Accounts, sessions, reports, and audit history")]
     PDF["PDF exporter"]
+    OCR["Local OCR worker<br/>RapidOCR · image and PDF recognition"]
 
     Worker -->|"Enter notes or start a manual draft"| UI
     UI -->|"Show source notes and DAP for review"| Worker
@@ -347,6 +352,7 @@ flowchart TD
     API <-->|"Generate DAP from source notes"| AI
     API <-->|"Accounts, reports, and audit records"| DB
     API <-->|"Export a saved draft or approved report"| PDF
+    API <-->|"Extract uploaded text for review<br/>Recheck session before returning"| OCR
 
     classDef user fill:#F1F5F9,stroke:#64748B,color:#0F172A,stroke-width:2px
     classDef frontend fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:2px
@@ -358,7 +364,7 @@ flowchart TD
     class Worker user
     class UI frontend
     class API backend
-    class AI ai
+    class AI,OCR ai
     class DB storage
     class PDF export
 ```

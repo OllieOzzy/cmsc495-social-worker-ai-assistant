@@ -1,7 +1,8 @@
 # Streamlit Frontend
 
 The 2.0.0 frontend lets school social workers sign in, create, review, and download Data,
-Assessment, and Plan (DAP) reports. It sends report requests to FastAPI.
+Assessment, and Plan (DAP) reports. It also imports reviewed document text into
+Session Notes and sends authenticated report and extraction requests to FastAPI.
 
 ## Overview Diagram
 
@@ -17,6 +18,8 @@ flowchart TD
         UI --> Menu["App menu<br/>About and Contacts"]
         Sidebar --> Client["Frontend API<br/>client"]
         Form --> Client
+        Form --> Import["Upload document<br/>Review and insert extracted text"]
+        Import --> Client
     end
 
     API["FastAPI"]
@@ -32,7 +35,7 @@ flowchart TD
     classDef ai fill:#CCFBF1,stroke:#0F766E,color:#134E4A
 
     class User user
-    class UI,Sidebar,Form,Menu,Client frontend
+    class UI,Sidebar,Form,Menu,Client,Import frontend
     class API backend
     class Ollama ai
     style Streamlit fill:#F8FAFC,stroke:#93C5FD,color:#1E3A8A
@@ -54,6 +57,8 @@ flowchart LR
         Offline["Backend Status turns red<br/>Connection error appears below the buttons"]
         Menu["App menu<br/>About and Contacts"]
         Entry["New report<br/>Enter notes and optional session details"]
+        Import["Import document<br/>Upload PNG, JPEG, or PDF"]
+        ImportReview["Review extracted text<br/>Explicit Append or Replace"]
         History["History Reports<br/>Filter and open saved reports"]
         Manual["Written by hand<br/>Start with blank DAP sections"]
         Generate["AI-assisted draft<br/>Generate and save DAP sections"]
@@ -82,6 +87,9 @@ flowchart LR
         Offline -->|"Click Backend Status to recheck"| Status
 
         Entry --> Manual
+        Entry --> Import
+        Import --> ImportReview
+        ImportReview -->|"Insert reviewed text; no report saved"| Entry
         Entry --> Generate
         Manual --> Review
         Generate --> Open
@@ -106,6 +114,7 @@ flowchart LR
 
     subgraph API["FastAPI endpoints"]
         HealthAPI["GET /health"]
+        DocumentAPI["POST /documents/extract-text<br/>Require and recheck session"]
         AuthAPI["POST /auth/login<br/>GET /auth/me<br/>POST /auth/logout<br/>POST /auth/change-password"]
         UsersAPI["Account management<br/>/users · profile · role · reset-password<br/>GET /users/audit-events"]
         ListAPI["GET /reports"]
@@ -124,6 +133,7 @@ flowchart LR
 
     Worker --> Start
     Login -.-> AuthAPI
+    Import -.-> DocumentAPI
     Password -.-> AuthAPI
     ManageUsers -.-> UsersAPI
     Logout -.-> AuthAPI
@@ -148,7 +158,7 @@ flowchart LR
     classDef approved fill:#DCFCE7,stroke:#15803D,color:#14532D
 
     class Start,Login,Logout,Password,ManageUsers,Menu,Entry,History navigation
-    class Manual,Open,Review,Edit report
+    class Manual,Open,Review,Edit,Import,ImportReview report
     class Status,Generate,Regenerate,Ollama service
     class Offline,Delete error
     class Retry,Reopen,Download action
@@ -472,6 +482,7 @@ responses are mocked, so both suites run without a model download.
 | Account roles | Promotion and demotion with new-login permissions, session revocation, last-admin protection, and self-demotion returning to login. |
 | Account search | Name matching beyond the first page, reset pagination and selection, no matches, and clearing the query. |
 | Audit history | Authenticated actor attribution, public changes without credentials, unknown authentication targets without fabricated actors, refreshing history, and returning to account management. |
+| Document import | Authenticated upload, editable extraction preview, Append/Replace, preserved notes and Session Details, length limits, saving an existing draft, and clearing import state on logout, expiry, or revocation. |
 | Idle session validity | The idle callback detects logout, deactivation, password reset, renaming, and role changes, clearing cached report/PDF state without a report action. |
 | Password reset | Confirmed replacement passwords, revoked user sessions, successful login with the new password, and admin self-reset returning to login. |
 | Password change | Current-password rejection without logout, regular/admin self-service changes, cleared private state, login with the new password, and preserved saved reports. |
@@ -493,8 +504,8 @@ Coverage from both jobs is combined into separate backend and frontend reports.
 The frontend must meet its own 90% minimum, independently of backend coverage.
 Both reports are produced even if either threshold fails, and either failure
 blocks the wheel build.
-The installed-wheel validation also signs in before exercising handwritten draft creation, saving,
-and PDF export on Windows, Ubuntu, and macOS.
+The installed-wheel validation also checks authenticated PNG/PDF recognition,
+manual draft creation, saving, and PDF export on Windows, Ubuntu, and macOS.
 
 ## Troubleshooting
 
