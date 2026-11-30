@@ -1,7 +1,7 @@
 """Decode bounded documents and recognize text using installed local models.
 
 The parent starts a fresh process for each document and enforces its timeout.
-Stdout carries only the result JSON; diagnostics never go to the API response.
+Stdout carries only UTF-8 result JSON; diagnostics never go to the API response.
 """
 
 import sys
@@ -96,7 +96,15 @@ def extract_pages(data: bytes) -> ExtractedDocument:
                 ):
                     raise ValueError("Unsupported image format.")
                 _check_dimensions(*image.size)
-                texts.append(_recognize(ImageOps.exif_transpose(image).convert("RGB")))
+                oriented = ImageOps.exif_transpose(image)
+                # Dropping alpha directly can turn black ink on a transparent
+                # background into a solid black image. Flatten onto white first,
+                # including palette PNGs whose transparency is stored in metadata.
+                if oriented.mode in {"RGBA", "LA"} or "transparency" in oriented.info:
+                    rgba = oriented.convert("RGBA")
+                    background = Image.new("RGBA", rgba.size, "white")
+                    oriented = Image.alpha_composite(background, rgba)
+                texts.append(_recognize(oriented.convert("RGB")))
     text = "\n\n".join(texts).strip()
     if not text:
         raise ValueError("No readable text detected.")
@@ -117,7 +125,8 @@ def main() -> int:
         data = sys.stdin.buffer.read(MAX_UPLOAD_BYTES + 1)
         with redirect_stdout(sys.stderr):
             result = extract_pages(data)
-        sys.stdout.write(result.model_dump_json())
+        # The parent parses UTF-8 JSON regardless of the Windows pipe locale.
+        sys.stdout.buffer.write(result.model_dump_json().encode("utf-8"))
         return 0
     except ImportError:
         return 2
