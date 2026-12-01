@@ -1,7 +1,7 @@
 # FastAPI Backend
 
 The FastAPI backend supports manual and AI-assisted DAP drafts, searchable
-report history, review and approval, and PDF downloads. It saves source notes
+report history, document text extraction, review and approval, and PDF downloads. It saves source notes
 and reports in SQLite and uses local Ollama for AI generation. Use synthetic
 student data for development and testing.
 
@@ -13,14 +13,16 @@ flowchart TD
     UI["Streamlit frontend"]
 
     subgraph API["FastAPI backend"]
-        Routes["Health and report routes<br/>Pydantic validation"]
+        Routes["Health, report, and document routes<br/>Pydantic validation"]
         LLM["Ollama client<br/>DAP generation prompt"]
         Store["Report storage<br/>Revision and approval checks"]
         PDF["PDF renderer<br/>School DAP template"]
+        OCR["Local OCR worker<br/>RapidOCR · Pillow · PDFium"]
 
         Routes -->|"Generate or regenerate"| LLM
         Routes -->|"Save or load reports"| Store
         Routes -->|"Export"| PDF
+        Routes <-->|"Extract uploaded text"| OCR
         Store -->|"Saved report"| PDF
     end
 
@@ -39,7 +41,7 @@ flowchart TD
 
     class UI frontend
     class Routes backend
-    class LLM,Ollama ai
+    class LLM,Ollama,OCR ai
     class Store,SQLite storage
     class PDF export
     style API fill:#FDF4FF,stroke:#E879F9,color:#000000
@@ -55,7 +57,8 @@ flowchart LR
     subgraph API["FastAPI backend"]
         App["Application entry point<br/>main.py"]
         Reports["Report router<br/>api/reports.py"]
-        Schemas["Pydantic validation<br/>schemas/reports.py"]
+        DocumentRouter["Document import router<br/>POST /documents/extract-text"]
+        Schemas["Pydantic validation<br/>Report and extraction results"]
 
         subgraph Routes["API endpoints"]
             Health["GET /health"]
@@ -73,10 +76,14 @@ flowchart LR
             Prompt["DAP generation prompt<br/>dap_generation.txt"]
             Store["Report storage and revision checks<br/>db/drafts.py · db/connection.py"]
             PDF["PDF renderer<br/>export/pdf.py"]
+            OCR["Bounded extraction worker<br/>ocr/service.py · ocr/worker.py<br/>RapidOCR · Pillow · PDFium"]
         end
 
         App --> Health
         App --> Reports
+        App --> DocumentRouter
+        DocumentRouter <-->|"Bounded document bytes and review text"| OCR
+        DocumentRouter --> Schemas
         Reports --> Schemas
         Reports --> Manual & Generate & Read & Edit & Regenerate & Review & Download
 
@@ -112,12 +119,30 @@ flowchart LR
     classDef export fill:#FEF3C7,stroke:#B45309,color:#78350F
 
     class UI frontend
-    class App,Docs,Reports,Schemas,Health,Manual,Generate,Read,Edit,Regenerate,Review backend
-    class LLM,Prompt,Ollama ai
+    class App,Docs,Reports,DocumentRouter,Schemas,Health,Manual,Generate,Read,Edit,Regenerate,Review backend
+    class LLM,Prompt,Ollama,OCR ai
     class Store,DB storage
     class Download,PDF,Template export
     style API fill:#FDF4FF,stroke:#E879F9,color:#000000
 ```
+
+## Document Text Extraction
+
+`POST /documents/extract-text` accepts raw PNG, JPEG, or PDF bytes, validates
+contents and the 10 MiB upload limit, and returns `text`, `pages`, and `warnings`.
+It does not save a report. Responses use `Cache-Control: no-store`.
+
+Recognition runs in a local child process with a 120-second deadline, at most
+5 pages, and at most 20 million pixels per rendered page. Uploads are not saved
+to disk. One extraction per backend process is allowed at a time; a busy request
+returns `429` and `Retry-After`. Document errors return `422`, oversized uploads
+`413`, unsupported signatures `415`, unavailable dependencies `503`, and worker
+timeouts `504`. The renderer processes PDF pages rather than relying solely on
+embedded text. Ollama is not involved.
+
+See [document import](../../../docs/DOCUMENT-IMPORT.md) for setup, data handling,
+handwriting limitations, frontend review, and tests. This 1.1.0-based route is
+unauthenticated; add the account dependency when merging into the 2.0.0 branch.
 
 ## Local Setup
 
@@ -361,9 +386,11 @@ python -m pytest tests/integration -k "not frontend" -v
 | Unit: storage and connections | Saving and mapping reports, missing records, connection setup, and transaction cleanup. |
 | Unit: API handlers and Ollama client | Health responses, AI response validation and failures, and HTTP error mapping when saving regenerated reports. |
 | Unit: PDF renderer | Field rendering, draft and approval markings, and continuation pages. |
+| Unit: document extraction | File signatures, upload/dimension limits, worker command and timeout handling, and safe error responses without loading OCR models. |
 | Integration: report API | Creation, filtering, editing, approval, reopening, deletion, missing reports, and stale revisions using real SQLite storage. |
 | Integration: pagination and startup | Bounded filtered pages, pagination validation, and schema checks occurring only during startup. |
 | Integration: AI generation | Mocked generation and regeneration through FastAPI, including edits or deletion while generation is in progress. |
+| Integration: document import | Bounded raw uploads, PDF page order, encrypted/oversized documents, busy-worker recovery, and extraction without saving a report. |
 | Integration: HTTP client lifecycle | Reuse across generation and regeneration, recovery after a connection failure, and cleanup at shutdown. |
 | Integration: database compatibility | Upgrading an older table with missing columns while preserving saved notes and assigning defaults for new fields. |
 | Integration: PDF and health | PDF downloads from saved reports and health endpoint behavior. |

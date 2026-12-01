@@ -59,6 +59,14 @@ The wheel includes the frontend, backend, PDF template, and generation prompt.
 Ollama and its model are installed separately and are only needed for AI-assisted
 drafting. See the [Ollama guide](docs/LOCAL-OLLAMA-SETUP.md) to choose another model.
 
+## Document Import
+
+On the OCR feature branch, **Import document** accepts PNG, JPEG, and PDF files.
+Extract text locally, correct the preview, then explicitly append it to or replace
+Session Notes. Ollama is not required for extraction or manual drafting.
+See the [document import guide](docs/DOCUMENT-IMPORT.md) for setup, limits, and
+the remaining handwriting accuracy checks. The published 1.1.0 wheel predates this feature.
+
 ## 🗂️ Repository Structure
 
 ```text
@@ -78,6 +86,7 @@ drafting. See the [Ollama guide](docs/LOCAL-OLLAMA-SETUP.md) to choose another m
 │       └── ⚙️ live-ollama.yml
 ├── 📁 docs/
 │   ├── 📄 LOCAL-OLLAMA-SETUP.md
+│   ├── 📄 DOCUMENT-IMPORT.md
 │   └── 📁 templates/
 │       └── 📋 School_Social_Work_DAP_Session_Note.pdf
 ├── 📁 scripts/
@@ -93,6 +102,7 @@ drafting. See the [Ollama guide](docs/LOCAL-OLLAMA-SETUP.md) to choose another m
 │       │   ├── 📁 api/
 │       │   │   ├── 🐍 __init__.py
 │       │   │   ├── 🐍 health.py
+│       │   │   ├── 🐍 documents.py
 │       │   │   └── 🐍 reports.py
 │       │   ├── 📁 db/
 │       │   │   ├── 🐍 __init__.py
@@ -109,14 +119,20 @@ drafting. See the [Ollama guide](docs/LOCAL-OLLAMA-SETUP.md) to choose another m
 │       │   │   └── 📁 prompts/
 │       │   │       ├── 📄 README.md
 │       │   │       └── 📝 dap_generation.txt
+│       │   ├── 📁 ocr/
+│       │   │   ├── 🐍 __init__.py
+│       │   │   ├── 🐍 service.py
+│       │   │   └── 🐍 worker.py
 │       │   └── 📁 schemas/
 │       │       ├── 🐍 __init__.py
+│       │       ├── 🐍 documents.py
 │       │       └── 🐍 reports.py
 │       └── 📁 frontend/
 │           ├── 📄 README.md
 │           ├── 🐍 __init__.py
 │           ├── 🐍 api_client.py
 │           ├── 🐍 app.py
+│           ├── 🐍 document_import.py
 │           ├── 🐍 forms.py
 │           ├── 🐍 reports.py
 │           └── 🐍 sidebar.py
@@ -124,6 +140,8 @@ drafting. See the [Ollama guide](docs/LOCAL-OLLAMA-SETUP.md) to choose another m
     ├── 📁 integration/
     │   ├── 🧪 test_frontend_recovery.py
     │   ├── 🧪 test_frontend_reports.py
+    │   ├── 🧪 test_document_import_api.py
+    │   ├── 🧪 test_frontend_document_import.py
     │   ├── 🧪 test_health_api.py
     │   ├── 🧪 test_report_pdf.py
     │   └── 🧪 test_reports_api.py
@@ -135,9 +153,11 @@ drafting. See the [Ollama guide](docs/LOCAL-OLLAMA-SETUP.md) to choose another m
     └── 📁 unit/
         ├── 🧪 test_db_connection.py
         ├── 🧪 test_drafts.py
+        ├── 🧪 test_document_ocr.py
         ├── 🧪 test_frontend_api_client.py
         ├── 🧪 test_frontend_app.py
         ├── 🧪 test_frontend_forms.py
+        ├── 🧪 test_frontend_document_import.py
         ├── 🧪 test_frontend_reports.py
         ├── 🧪 test_frontend_sidebar.py
         ├── 🧪 test_health_handler.py
@@ -162,6 +182,7 @@ flowchart TD
     AI["Local Ollama"]
     DB[("Local SQLite")]
     PDF["PDF exporter"]
+    OCR["Local OCR worker<br/>RapidOCR · image and PDF recognition"]
 
     Worker -->|"Enter notes or start a manual draft"| UI
     UI -->|"Show source notes and DAP for review"| Worker
@@ -169,6 +190,7 @@ flowchart TD
     API <-->|"Generate DAP from source notes"| AI
     API <-->|"Store and retrieve notes and reports"| DB
     API <-->|"Export a saved draft or approved report"| PDF
+    API <-->|"Extract uploaded text for review"| OCR
 
     classDef user fill:#F1F5F9,stroke:#64748B,color:#0F172A,stroke-width:2px
     classDef frontend fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:2px
@@ -180,7 +202,7 @@ flowchart TD
     class Worker user
     class UI frontend
     class API backend
-    class AI ai
+    class AI,OCR ai
     class DB storage
     class PDF export
 ```
@@ -198,16 +220,19 @@ flowchart TD
     Start --> Unit["Unit tests"]
     Start --> Integration["Integration tests"]
 
-    Unit --> Coverage["Backend coverage report · 90% minimum"]
+    Unit --> Coverage["Backend and frontend coverage<br/>90% minimum each"]
     Integration --> Coverage
-    Checks --> Eligible{"PR to main, push to main,<br/>or manual run on main?"}
+    Checks --> Eligible{"Branch push, PR to main,<br/>or manual run on main?"}
     Coverage --> Eligible
     Eligible -->|"Yes, after all checks pass"| Build["Build one wheel"]
     Eligible -->|"Other CI runs"| Skip["Skip wheel jobs"]
 
-    Build --> Windows["Validate on Windows"]
-    Build --> Linux["Validate on Ubuntu"]
-    Build --> Mac["Validate on macOS"]
+    Build --> Candidate["Upload candidate wheel"]
+    Candidate --> ValidateEligible{"PR to main, push to main,<br/>or manual run on main?"}
+    ValidateEligible -->|"Yes"| Windows["Validate on Windows"]
+    ValidateEligible -->|"Yes"| Linux["Validate on Ubuntu"]
+    ValidateEligible -->|"Yes"| Mac["Validate on macOS"]
+    ValidateEligible -->|"Other branch push"| CandidateReady["Candidate ready; skip validation"]
 
     Windows --> Validated["All three wheel validations pass"]
     Linux --> Validated
@@ -223,12 +248,12 @@ flowchart TD
     classDef decision fill:#FEF3C7,stroke:#B45309,color:#78350F,stroke-width:2px
     classDef artifact fill:#DCFCE7,stroke:#15803D,color:#14532D,stroke-width:2px
 
-    class Start,Skip,Ready trigger
+    class Start,Skip,Ready,CandidateReady trigger
     class Checks,Unit,Integration,Coverage checks
     class Build build
     class Windows,Linux,Mac,Validated validation
-    class Eligible,ReleaseEligible decision
-    class Upload artifact
+    class Eligible,ValidateEligible,ReleaseEligible decision
+    class Upload,Candidate artifact
 ```
 
 The [CI Pipeline](.github/workflows/ci.yml) runs on pushes, pull requests, and
@@ -241,20 +266,21 @@ manual runs. It uses Ubuntu 24.04 and Python 3.12 for the Python checks.
 | Workflow Security | zizmor reports security findings. Scanner errors fail the job. |
 | Python Linting | Ruff checks for issues such as unused imports. |
 | Python Formatting | Ruff checks Python formatting. |
-| Python Security | Bandit scans the backend Python code. |
+| Python Security | Bandit scans backend and frontend Python code. |
 | Dependency Security | pip-audit checks the dependencies in `requirements.txt` for known vulnerabilities. |
 | Unit Tests | Pytest checks backend validation, Ollama response parsing, and frontend API handling, forms, routing, and actions. |
-| Integration Tests | Pytest checks FastAPI and SQLite workflows, Streamlit report actions, recovery, proxy handling, pagination, and PDF downloads. |
-| Coverage Report | Combines unit and integration coverage, publishes the report in the run summary, and fails below 90% backend coverage. |
-| Build Wheel | Builds one wheel after checks pass on PRs targeting `main`, pushes to `main`, and manual runs on `main`. |
-| Validate Wheel | Installs the wheel on Ubuntu, Windows, and macOS with Python 3.12 and checks that the installed app can save a draft and export a PDF. |
+| Integration Tests | Pytest checks FastAPI and SQLite workflows, reviewed document imports, Streamlit report actions, recovery, proxy handling, pagination, and PDF downloads. |
+| Coverage Report | Combines unit and integration coverage and requires 90% independently for backend and frontend. Both reports are published even if one threshold fails. |
+| Build Wheel | Builds a candidate wheel after checks pass on branch pushes, PRs targeting `main`, and manual runs on `main`. |
+| Validate Wheel | Installs the wheel on Ubuntu, Windows, and macOS with Python 3.12, performs real PNG/PDF recognition, and checks saving a draft and exporting a PDF. |
 | Upload Validated Wheel | Adds the versioned ZIP after all three validations pass, only on pushes or manual runs on `main`. |
 
 Linting, formatting, security checks, unit tests, and integration tests run in
 parallel. Coverage waits for both test jobs. The wheel build waits for coverage
-and all other checks to pass. Wheel building and validation run on pull requests
-targeting `main`, pushes to `main` (including PR merges), and manual runs on
-`main`. Ordinary branch pushes and PRs targeting other branches skip those jobs.
+and all other checks to pass. Branch pushes build and upload `app-wheel-candidate`.
+Cross-platform validation runs on pull requests targeting `main`, pushes to
+`main` (including PR merges), and manual runs on `main`. Other branch pushes
+skip validation; PRs targeting other branches skip wheel jobs in the PR run.
 The final versioned artifact upload runs only on pushes and manual runs on
 `main`; PR runs upload a candidate wheel only for cross-platform validation.
 The regular pipeline uses synthetic data and mocks
@@ -265,7 +291,7 @@ To prepare a release, run **CI Pipeline** manually on `main`. After the wheel
 checks pass, download `dap-app-<version>` from **Artifacts** and extract the
 `.whl` for the GitHub Release.
 
-Before publishing `1.1.0`, verify the final commit on `main` with both workflows.
+Before publishing a release, verify the final commit on `main` with both workflows.
 Enable the optional DAP quality cases in **Live Ollama Test**. CI uses
 `qwen3:4b`, while the app defaults to `qwen3:8b`; also review representative
 drafts locally with the model you intend to demonstrate.
@@ -273,7 +299,7 @@ drafts locally with the model you intend to demonstrate.
 Install the validated wheel in a separate environment and walk through
 creation, saving, reopening, editing, approval, and PDF export. Check backend
 and Ollama outage recovery, and verify that unsaved browser form edits survive
-status-panel checks and automatic refreshes. Tag the verified commit `1.1.0`
+status-panel checks and automatic refreshes. Tag the verified commit with its release version
 and attach its validated wheel to the GitHub Release. The workflows upload
 artifacts; they do not create a release or publish to a package registry.
 
@@ -395,7 +421,5 @@ See the [changelog](CHANGELOG.md) for the changes since `1.0.0` and upgrade note
 
 ## Future Improvements
 
-- **Document scanning with OCR.** Extract text from scanned documents and review
-  it before using it as session notes in the app.
 - **Containerization with Docker Compose.** Run the Streamlit frontend,
   FastAPI backend, and Ollama as separate containers on one machine.

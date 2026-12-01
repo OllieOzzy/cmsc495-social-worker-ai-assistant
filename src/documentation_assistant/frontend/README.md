@@ -1,7 +1,8 @@
 # Streamlit Frontend
 
 The frontend lets school social workers create, review, and download Data,
-Assessment, and Plan (DAP) reports. It sends report requests to FastAPI.
+Assessment, and Plan (DAP) reports. It also imports reviewed document text into
+Session Notes and sends report and extraction requests to FastAPI.
 
 ## Overview Diagram
 
@@ -17,6 +18,8 @@ flowchart TD
         UI --> Menu["App menu<br/>About and Contacts"]
         Sidebar --> Client["Frontend API<br/>client"]
         Form --> Client
+        Form --> Import["Upload document<br/>Review and insert extracted text"]
+        Import --> Client
     end
 
     API["FastAPI"]
@@ -32,7 +35,7 @@ flowchart TD
     classDef ai fill:#CCFBF1,stroke:#0F766E,color:#134E4A
 
     class User user
-    class UI,Sidebar,Form,Menu,Client frontend
+    class UI,Sidebar,Form,Menu,Client,Import frontend
     class API backend
     class Ollama ai
     style Streamlit fill:#F8FAFC,stroke:#93C5FD,color:#1E3A8A
@@ -50,6 +53,8 @@ flowchart LR
         Offline["Backend Status turns red<br/>Connection error appears below the buttons"]
         Menu["App menu<br/>About and Contacts"]
         Entry["New report<br/>Enter notes and optional session details"]
+        Import["Import document<br/>Upload PNG, JPEG, or PDF"]
+        ImportReview["Review extracted text<br/>Explicit Append or Replace"]
         History["History Reports<br/>Filter and open saved reports"]
         Manual["Written by hand<br/>Start with blank DAP sections"]
         Generate["AI-assisted draft<br/>Generate and save DAP sections"]
@@ -72,6 +77,9 @@ flowchart LR
         Offline -->|"Click Backend Status to recheck"| Status
 
         Entry --> Manual
+        Entry --> Import
+        Import --> ImportReview
+        ImportReview -->|"Insert reviewed text; no report saved"| Entry
         Entry --> Generate
         Manual --> Review
         Generate --> Open
@@ -96,6 +104,7 @@ flowchart LR
 
     subgraph API["FastAPI endpoints"]
         HealthAPI["GET /health"]
+        DocumentAPI["POST /documents/extract-text"]
         ListAPI["GET /reports"]
         ManualAPI["POST /reports/manual"]
         GenerateAPI["POST /reports/generate"]
@@ -111,6 +120,7 @@ flowchart LR
     Ollama["Local Ollama<br/>GET /api/tags"]
 
     Worker --> Start
+    Import -.-> DocumentAPI
     Status -.->|"Backend check"| HealthAPI
     Status -.->|"AI reachability check"| Ollama
     History -.-> ListAPI
@@ -132,7 +142,7 @@ flowchart LR
     classDef approved fill:#DCFCE7,stroke:#15803D,color:#14532D
 
     class Start,Menu,Entry,History navigation
-    class Manual,Open,Review,Edit report
+    class Manual,Open,Review,Edit,Import,ImportReview report
     class Status,Generate,Regenerate,Ollama service
     class Offline,Delete error
     class Retry,Reopen,Download action
@@ -140,6 +150,20 @@ flowchart LR
     style UI fill:#F8FAFC,stroke:#93C5FD,color:#1E3A8A
     style API fill:#FDF4FF,stroke:#E879F9,color:#000000
 ```
+
+## Document Import
+
+The Session Notes form includes **Import document**. Browse or drag and drop a
+PNG, JPEG, or PDF, click **Extract text**, correct the preview, and click
+**Insert into Session Notes**. **Append** preserves existing notes; **Replace**
+overwrites them. Pending Session Details are retained, and the combined notes
+must fit the 4,000-character limit. Extraction and insertion do not save a report.
+
+The controls live in `document_import.py`; report entry calls this module from
+inside its form to preserve unsaved widget values. Uploaded bytes use the
+existing API client and its loopback proxy policy. No extraction text is stored
+in a shared cache. See the [document import guide](../../../docs/DOCUMENT-IMPORT.md)
+for setup, limits, recognition quality, and tests.
 
 ## Local Setup
 
@@ -301,10 +325,12 @@ responses are mocked, so both suites run without a model download.
 | Blank notes | AI generation requires notes, while handwritten drafts can start with blank notes. |
 | Back to notes | Pending DAP and metadata edits carry into the notes screen and save to the same report. |
 | Discard changes | Saved values are restored without writing pending changes to SQLite. |
+| Document import | Upload, editable preview, Append/Replace, preserved notes and Session Details, length limits, and saving imported notes to the existing draft only on explicit save. |
 
 Both suites run in the existing **Unit Tests** and **Integration Tests** CI jobs.
-The installed-wheel validation also exercises handwritten draft creation, saving,
-and PDF export on Windows, Ubuntu, and macOS.
+Coverage combines both suites and requires at least 90% separately for backend
+and frontend. The installed-wheel validation also checks real PNG/PDF recognition,
+manual draft creation, saving, and PDF export on Windows, Ubuntu, and macOS.
 
 ## Troubleshooting
 

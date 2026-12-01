@@ -12,7 +12,11 @@ dependencies = [
     "fastapi==0.162.2",
     "httpx==0.28.1",
     "pydantic==2.14.3",
+    "pillow==13.0.0",
     "pypdf==7.0.1",
+    "pypdfium2==5.15.2",
+    "rapidocr==3.10.0",
+    "onnxruntime==1.32.0",
     "reportlab==5.1.0",
     "streamlit==1.67.0",
     "uvicorn==0.54.0",
@@ -48,5 +52,8 @@ pythonpath = [".", "src"]
 addopts = "-ra --strict-markers --import-mode=importlib"
 
 [tool.coverage.run]
-source = ["src/documentation_assistant/backend"]
+source = [
+    "src/documentation_assistant/backend",
+    "src/documentation_assistant/frontend",
+]
 relative_files = true
