@@ -1,7 +1,7 @@
 # FastAPI Backend
 
 The 2.0.0 FastAPI backend supports manual and AI-assisted DAP drafts, searchable
-report history, review and approval, and PDF downloads. It saves source notes
+report history, document text extraction, review and approval, and PDF downloads. It saves source notes
 and reports in SQLite and uses local Ollama for AI generation. Use synthetic
 student data for development and testing.
 
@@ -13,18 +13,20 @@ flowchart TD
     UI["Streamlit frontend"]
 
     subgraph API["FastAPI backend"]
-        Routes["Health, accounts, and report routes<br/>Pydantic validation"]
+        Routes["Health, accounts, reports, and document routes<br/>Pydantic validation"]
         Auth["Account sessions<br/>Identity and role checks"]
         Accounts["User management<br/>Account audit history"]
         LLM["Ollama client<br/>DAP generation prompt"]
         Store["Report storage<br/>Revision and approval checks"]
         PDF["PDF renderer<br/>School DAP template"]
+        OCR["Local OCR worker<br/>RapidOCR · Pillow · PDFium"]
 
         Routes -->|"Generate or regenerate"| LLM
         Routes -->|"Authenticate report requests"| Auth
         Routes -->|"Admin account actions"| Accounts
         Routes -->|"Save or load reports"| Store
         Routes -->|"Export"| PDF
+        Routes <-->|"Extract text; recheck session"| OCR
         Store -->|"Saved report"| PDF
     end
 
@@ -45,7 +47,7 @@ flowchart TD
 
     class UI frontend
     class Routes,Auth backend
-    class LLM,Ollama ai
+    class LLM,Ollama,OCR ai
     class Store,Accounts,SQLite storage
     class PDF export
     style API fill:#FDF4FF,stroke:#E879F9,color:#000000
@@ -63,9 +65,10 @@ flowchart LR
         Reports["Report router<br/>api/reports.py"]
         AuthRouter["Authentication router<br/>api/auth.py"]
         UserRouter["User management router<br/>Accounts, roles, passwords, and audit history"]
+        DocumentRouter["Document import router<br/>POST /documents/extract-text"]
         Auth["Account and session services<br/>Argon2 verification and role checks"]
         AuthRoutes["POST /auth/login · GET /auth/me<br/>POST /auth/logout · POST /auth/change-password"]
-        Schemas["Pydantic validation<br/>Reports, accounts, and audit events"]
+        Schemas["Pydantic validation<br/>Reports, accounts, audit,<br/>and extraction results"]
 
         subgraph Routes["API endpoints"]
             Health["GET /health"]
@@ -84,12 +87,17 @@ flowchart LR
             Store["Report storage and revision checks<br/>db/drafts.py · db/connection.py"]
             Accounts["Account storage and transactional history<br/>db/users.py · db/audit.py"]
             PDF["PDF renderer<br/>export/pdf.py"]
+            OCR["Bounded extraction worker<br/>ocr/service.py · ocr/worker.py<br/>RapidOCR · Pillow · PDFium"]
         end
 
         App --> Health
         App --> Reports
         App --> AuthRouter
         App --> UserRouter
+        App --> DocumentRouter
+        DocumentRouter -->|"Check initiating session before and after OCR"| Auth
+        DocumentRouter <-->|"Bounded document bytes and review text"| OCR
+        DocumentRouter --> Schemas
         UserRouter -->|"Require administrator"| Auth
         UserRouter --> Accounts
         AuthRoutes -->|"Record own password change"| Accounts
@@ -133,12 +141,32 @@ flowchart LR
     classDef export fill:#FEF3C7,stroke:#B45309,color:#78350F
 
     class UI frontend
-    class App,Docs,Reports,AuthRouter,UserRouter,Auth,AuthRoutes,Schemas,Health,Manual,Generate,Read,Edit,Regenerate,Review backend
-    class LLM,Prompt,Ollama ai
+    class App,Docs,Reports,AuthRouter,UserRouter,DocumentRouter,Auth,AuthRoutes,Schemas,Health,Manual,Generate,Read,Edit,Regenerate,Review backend
+    class LLM,Prompt,Ollama,OCR ai
     class Store,Accounts,DB storage
     class Download,PDF,Template export
     style API fill:#FDF4FF,stroke:#E879F9,color:#000000
 ```
+
+## Document Text Extraction
+
+`POST /documents/extract-text` accepts raw PNG, JPEG, or PDF bytes, validates
+contents and the 10 MiB upload limit, and returns `text`, `pages`, and `warnings`.
+It requires a valid bearer session for either role and does not save a report.
+Responses use `Cache-Control: no-store`. The initiating session is revalidated
+after recognition; expiry, revocation, or deactivation returns `401` without a preview.
+
+Recognition runs in a local child process with a 120-second deadline, at most
+5 pages, and at most 20 million pixels per rendered page. Uploads are not saved
+to disk. One extraction per backend process is allowed at a time; a busy request
+returns `429` and `Retry-After`. Document errors return `422`, oversized uploads
+`413`, unsupported signatures `415`, unavailable dependencies `503`, and worker
+timeouts `504`. The renderer processes PDF pages rather than relying solely on
+embedded text. Ollama is not involved.
+
+See [document import](../../../docs/DOCUMENT-IMPORT.md) for setup, data handling,
+handwriting limitations, frontend review, and tests. Saving imported notes still
+uses the report routes' existing ownership and review permissions.
 
 ## Local Setup
 
@@ -672,10 +700,12 @@ python -m pytest tests/integration -k "not frontend" -v
 | Unit: storage and connections | Saving and mapping reports, missing records, connection setup, and transaction cleanup. |
 | Unit: API handlers and Ollama client | Health responses, AI response validation and failures, and HTTP error mapping when saving regenerated reports. |
 | Unit: PDF renderer | Field rendering, draft and approval markings, and continuation pages. |
+| Unit: document extraction | File signatures, upload/dimension limits, worker command and timeout handling, and safe error responses without loading OCR models. |
 | Integration: report API | Creation, filtering, editing, approval, reopening, deletion, missing reports, and stale revisions using real SQLite storage. |
 | Integration: pagination and startup | Bounded filtered pages, pagination validation, and schema checks occurring only during startup. |
 | Integration: AI generation | Mocked generation and regeneration through FastAPI, including edits or deletion while generation is in progress. |
 | Integration: AI session validity | Logout, deactivation, password reset, renaming, role changes, or expiry during inference return `401` without saving; revocation immediately before storage is also rejected. |
+| Integration: document import | Protected uploads, PDF page order, encrypted/oversized documents, busy-worker recovery, and session expiry/revocation during recognition without returning a private preview. |
 | Integration: HTTP client lifecycle | Reuse across generation and regeneration, recovery after a connection failure, and cleanup at shutdown. |
 | Integration: database compatibility | Upgrading an older table with missing columns while preserving saved notes and assigning defaults for new fields. |
 | Integration: accounts and sessions | Account provisioning, credential checks, token storage, logout, expiry, restart persistence, disabled accounts, and login throttling. |

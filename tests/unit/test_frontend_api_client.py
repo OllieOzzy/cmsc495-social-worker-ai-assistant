@@ -57,6 +57,9 @@ def test_unauthorized_session_clears_private_state_and_reruns(api_mocks, monkeyp
         report={"notes": "Private"},
         prepared_pdf=b"Private",
         login_password="Private",
+        document_import_new_report_0_upload=b"Private scan",
+        document_import_new_report_0_result={"text": "Private transcription"},
+        document_import_new_report_0_pending="Private pending insertion",
     )
     rerun = Mock()
     monkeypatch.setattr(api_client.st, "rerun", rerun)
@@ -99,6 +102,28 @@ def test_ollama_does_not_receive_backend_token(api_mocks):
     assert api_client.ollama_is_reachable()
     assert "headers" not in client.get.call_args.kwargs
     client.headers.update.assert_not_called()
+
+
+def test_document_upload_sends_raw_bytes_without_json(api_mocks):
+    request, _ = api_mocks
+    api_client.st.session_state["auth_token"] = "upload-token"
+    request.return_value = httpx.Response(
+        200,
+        json={"text": "Reviewed text", "pages": 1, "warnings": []},
+        request=httpx.Request("POST", "http://test/documents/extract-text"),
+    )
+    assert (
+        api_client.request_api("POST", "/documents/extract-text", content=b"png")[
+            "pages"
+        ]
+        == 1
+    )
+    assert request.call_args.kwargs["content"] == b"png"
+    assert "json" not in request.call_args.kwargs
+    assert request.call_args.kwargs["headers"] == {
+        "Authorization": "Bearer upload-token",
+        "Content-Type": "application/octet-stream",
+    }
 
 
 @pytest.mark.parametrize("status", [409, 422, 502, 503, 504])

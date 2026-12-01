@@ -49,6 +49,8 @@ def test_idle_heartbeat_clears_revoked_session_without_report_action(
         "auth_verified_at": 0,
         "report": {"notes": "Synthetic cached report."},
         "prepared_pdf": b"synthetic",
+        "document_import_new_report_0_upload": b"Synthetic scan",
+        "document_import_new_report_0_result": {"text": "Synthetic transcription"},
     }.items():
         app.session_state[key] = value
     app.run()
@@ -71,3 +73,5 @@ def test_idle_heartbeat_clears_revoked_session_without_report_action(
     assert "auth_token" not in app.session_state
     assert "report" not in app.session_state
     assert "prepared_pdf" not in app.session_state
+    assert "document_import_new_report_0_upload" not in app.session_state
+    assert "document_import_new_report_0_result" not in app.session_state

@@ -166,6 +166,15 @@ The health endpoint remains public for startup checks.
 See the [backend account guide](src/documentation_assistant/backend/README.md#local-account-setup)
 and [frontend guide](src/documentation_assistant/frontend/README.md#accounts-and-permissions).
 
+## Document Import
+
+After signing in, **Import document** accepts PNG, JPEG, and PDF files.
+Extract text locally, correct the preview, then explicitly append it to or replace
+Session Notes. Ollama is not required for extraction or manual drafting.
+See the [document import guide](docs/DOCUMENT-IMPORT.md) for setup, limits, and
+the remaining handwriting accuracy checks. Extraction rechecks the initiating
+session before returning its preview; logout and expiry clear private import state.
+
 ## 🗂️ Repository Structure
 
 ```text
@@ -185,6 +194,7 @@ and [frontend guide](src/documentation_assistant/frontend/README.md#accounts-and
 │       └── ⚙️ live-ollama.yml
 ├── 📁 docs/
 │   ├── 📄 LOCAL-OLLAMA-SETUP.md
+│   ├── 📄 DOCUMENT-IMPORT.md
 │   └── 📁 templates/
 │       └── 📋 School_Social_Work_DAP_Session_Note.pdf
 ├── 📁 scripts/
@@ -201,6 +211,7 @@ and [frontend guide](src/documentation_assistant/frontend/README.md#accounts-and
 │       │   │   ├── 🐍 __init__.py
 │       │   │   ├── 🐍 auth.py
 │       │   │   ├── 🐍 health.py
+│       │   │   ├── 🐍 documents.py
 │       │   │   ├── 🐍 reports.py
 │       │   │   ├── 🐍 users.py
 │       │   │   └── 🐍 validation.py
@@ -228,10 +239,15 @@ and [frontend guide](src/documentation_assistant/frontend/README.md#accounts-and
 │       │   │   └── 📁 prompts/
 │       │   │       ├── 📄 README.md
 │       │   │       └── 📝 dap_generation.txt
+│       │   ├── 📁 ocr/
+│       │   │   ├── 🐍 __init__.py
+│       │   │   ├── 🐍 service.py
+│       │   │   └── 🐍 worker.py
 │       │   └── 📁 schemas/
 │       │       ├── 🐍 __init__.py
 │       │       ├── 🐍 audit.py
 │       │       ├── 🐍 auth.py
+│       │       ├── 🐍 documents.py
 │       │       └── 🐍 reports.py
 │       └── 📁 frontend/
 │           ├── 📄 README.md
@@ -242,6 +258,7 @@ and [frontend guide](src/documentation_assistant/frontend/README.md#accounts-and
 │           ├── 🐍 audit.py
 │           ├── 🐍 auth.py
 │           ├── 🐍 auth_state.py
+│           ├── 🐍 document_import.py
 │           ├── 🐍 forms.py
 │           ├── 🐍 reports.py
 │           ├── 🐍 sidebar.py
@@ -265,6 +282,8 @@ and [frontend guide](src/documentation_assistant/frontend/README.md#accounts-and
     │   ├── 🧪 test_frontend_user_roles.py
     │   ├── 🧪 test_frontend_recovery.py
     │   ├── 🧪 test_frontend_reports.py
+    │   ├── 🧪 test_document_import_api.py
+    │   ├── 🧪 test_frontend_document_import.py
     │   ├── 🧪 test_health_api.py
     │   ├── 🧪 test_report_pdf.py
     │   ├── 🧪 test_password_reset_api.py
@@ -287,12 +306,14 @@ and [frontend guide](src/documentation_assistant/frontend/README.md#accounts-and
         ├── 🧪 test_auth_service.py
         ├── 🧪 test_db_connection.py
         ├── 🧪 test_drafts.py
+        ├── 🧪 test_document_ocr.py
         ├── 🧪 test_frontend_api_client.py
         ├── 🧪 test_frontend_account.py
         ├── 🧪 test_frontend_app.py
         ├── 🧪 test_frontend_audit.py
         ├── 🧪 test_frontend_auth.py
         ├── 🧪 test_frontend_forms.py
+        ├── 🧪 test_frontend_document_import.py
         ├── 🧪 test_frontend_reports.py
         ├── 🧪 test_frontend_sidebar.py
         ├── 🧪 test_frontend_users.py
@@ -323,6 +344,7 @@ flowchart TD
     AI["Local Ollama"]
     DB[("Local SQLite<br/>Accounts, sessions, reports, and audit history")]
     PDF["PDF exporter"]
+    OCR["Local OCR worker<br/>RapidOCR · image and PDF recognition"]
 
     Worker -->|"Enter notes or start a manual draft"| UI
     UI -->|"Show source notes and DAP for review"| Worker
@@ -330,6 +352,7 @@ flowchart TD
     API <-->|"Generate DAP from source notes"| AI
     API <-->|"Accounts, reports, and audit records"| DB
     API <-->|"Export a saved draft or approved report"| PDF
+    API <-->|"Extract uploaded text for review<br/>Recheck session before returning"| OCR
 
     classDef user fill:#F1F5F9,stroke:#64748B,color:#0F172A,stroke-width:2px
     classDef frontend fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:2px
@@ -341,7 +364,7 @@ flowchart TD
     class Worker user
     class UI frontend
     class API backend
-    class AI ai
+    class AI,OCR ai
     class DB storage
     class PDF export
 ```
@@ -562,7 +585,5 @@ Version 2.0.0 introduces authenticated, account-based access. See the
 
 ## Future Improvements
 
-- **Document scanning with OCR.** Extract text from scanned documents and review
-  it before using it as session notes in the app.
 - **Containerization with Docker Compose.** Run the Streamlit frontend,
   FastAPI backend, and Ollama as separate containers on one machine.

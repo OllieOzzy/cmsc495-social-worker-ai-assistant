@@ -105,6 +105,10 @@ def test_sign_out_clears_browser_state_even_if_backend_cannot_confirm(
     """Offline sign-out is explicit about the server session's uncertain status."""
     signed_in(ui)
     ui.session_state["report"] = {"notes": "Private notes."}
+    ui.session_state["document_import_new_report_0_upload"] = b"Private scan"
+    ui.session_state["document_import_new_report_0_result"] = {
+        "text": "Private transcription"
+    }
     monkeypatch.setattr(auth, "request_api", Mock(return_value=revoked))
     with pytest.raises(RerunRequested):
         auth._sign_out()
@@ -115,7 +119,10 @@ def test_sign_out_clears_browser_state_even_if_backend_cannot_confirm(
 def test_expiry_heartbeat_clears_cached_content(ui):
     """The timer's callback expires an idle page without a report action."""
     ui.session_state.update(
-        auth_expires_at="2000-01-01T00:00:00Z", report={"notes": "Private"}
+        auth_expires_at="2000-01-01T00:00:00Z",
+        report={"notes": "Private"},
+        document_import_new_report_0_result={"text": "Private transcription"},
+        document_import_new_report_0_upload=b"Private scan",
     )
     with pytest.raises(RerunRequested):
         auth._expire_if_needed()

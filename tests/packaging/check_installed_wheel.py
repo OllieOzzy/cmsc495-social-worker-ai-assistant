@@ -17,6 +17,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 
 import httpx
+from PIL import Image, ImageDraw, ImageFont
 from pypdf import PdfReader
 from streamlit.testing.v1 import AppTest
 
@@ -24,6 +25,48 @@ _BACKEND_URL = "http://127.0.0.1:8000"
 _FRONTEND_HEALTH_URL = "http://127.0.0.1:8501/_stcore/health"
 _NOTES = "Synthetic session notes for the wheel check."
 _DATA = "The student practiced asking for help."
+
+
+def check_document_extraction(client: httpx.Client) -> None:
+    """Require login and recognize synthetic uploads with installed bundled models."""
+    assert (
+        client.post(
+            f"{_BACKEND_URL}/documents/extract-text", content=b"%PDF-data"
+        ).status_code
+        == 401
+    )
+    login = (
+        client.post(
+            f"{_BACKEND_URL}/auth/login",
+            json={"username": "user", "password": "password1234"},
+        )
+        .raise_for_status()
+        .json()
+    )
+    headers = {"Authorization": f"Bearer {login['access_token']}"}
+    image = Image.new("RGB", (1100, 180), "white")
+    ImageDraw.Draw(image).text(
+        (30, 50),
+        "Synthetic session notes for document import.",
+        font=ImageFont.load_default(size=30),
+        fill="black",
+    )
+    for kind in ("PNG", "PDF"):
+        content = BytesIO()
+        image.save(content, format=kind)
+        response = client.post(
+            f"{_BACKEND_URL}/documents/extract-text",
+            content=content.getvalue(),
+            headers=headers,
+            timeout=135,
+        )
+        assert response.status_code == 200, response.text
+        assert response.headers["cache-control"] == "no-store"
+        assert "Synthetic session notes" in response.json()["text"]
+        assert response.json()["pages"] == 1
+    # Extraction must not create a report before the user reviews and saves it.
+    assert client.get(f"{_BACKEND_URL}/reports", headers=headers).json() == []
+    client.post(f"{_BACKEND_URL}/auth/logout", headers=headers).raise_for_status()
 
 
 def wait_for_servers(process: subprocess.Popen, client: httpx.Client) -> None:
@@ -331,11 +374,12 @@ def main() -> None:
         try:
             with httpx.Client(timeout=5, trust_env=False) as client:
                 wait_for_servers(process, client)
+                check_document_extraction(client)
                 check_handwritten_report(client)
         finally:
             stop_launcher(process)
     print(
-        "Installed dap-assistant verified login, permissions, PDF export, account management, and credential-free audit history."
+        "Installed dap-assistant verified authenticated OCR, report permissions, PDF export, account management, and audit history."
     )
 
 
