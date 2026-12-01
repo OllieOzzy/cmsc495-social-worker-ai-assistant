@@ -9,9 +9,9 @@ AI-powered documentation assistant for school social workers, developed as a UMG
 
 ## Quick Start
 
-[Download and Watch the 1.1.0 Demo](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/releases/download/1.1.0/demo110.mp4)
+[Watch the earlier 1.1.0 demo (does not show OCR)](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/releases/download/1.1.0/demo110.mp4)
 
-Install Python 3.12, then download `dap_app-1.1.0-py3-none-any.whl` from the
+Install Python 3.12, then download `dap_app-1.2.0-py3-none-any.whl` from the
 **Assets** section of the [GitHub release](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/releases).
 Save the wheel in a folder you want to use for the app and open a terminal in that folder.
 
@@ -26,7 +26,7 @@ Once `py -3.12 --version` shows Python 3.12, run the commands below. If
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install .\dap_app-1.1.0-py3-none-any.whl
+.\.venv\Scripts\python.exe -m pip install .\dap_app-1.2.0-py3-none-any.whl
 .\.venv\Scripts\dap-assistant.exe
 ```
 
@@ -34,7 +34,7 @@ py -3.12 -m venv .venv
 
 ```sh
 python3.12 -m venv .venv
-./.venv/bin/python -m pip install ./dap_app-1.1.0-py3-none-any.whl
+./.venv/bin/python -m pip install ./dap_app-1.2.0-py3-none-any.whl
 ./.venv/bin/dap-assistant
 ```
 
@@ -46,7 +46,7 @@ for platform-specific instructions.
 The app saves reports in `data/dap.db` under the folder where you launched it.
 Press **Ctrl+C** in the launch terminal to stop the app.
 
-### Upgrade from 1.0.0
+### Upgrade from 1.0.0 or 1.1.0
 
 Stop the app before upgrading. Keep a backup of `data/dap.db` while the app
 is stopped, or back up the file selected by `DAP_DB_PATH` if you configured
@@ -55,17 +55,19 @@ and the installation command above, then launch the app from the same working
 folder so it finds the existing database. Startup adds any missing schema
 columns without deleting saved reports.
 
-The wheel includes the frontend, backend, PDF template, and generation prompt.
+The wheel installs the frontend, backend, PDF template, generation prompt,
+and dependencies for local document recognition. No separate OCR executable
+or model setup is required for the pinned OCR packages.
 Ollama and its model are installed separately and are only needed for AI-assisted
 drafting. See the [Ollama guide](docs/LOCAL-OLLAMA-SETUP.md) to choose another model.
 
 ## Document Import
 
-On the OCR feature branch, **Import document** accepts PNG, JPEG, and PDF files.
+In 1.2.0, **Import document** accepts PNG, JPEG, and PDF files.
 Extract text locally, correct the preview, then explicitly append it to or replace
 Session Notes. Ollama is not required for extraction or manual drafting.
 See the [document import guide](docs/DOCUMENT-IMPORT.md) for setup, limits, and
-the remaining handwriting accuracy checks. The published 1.1.0 wheel predates this feature.
+handwriting limitations. This version does not require login or user accounts.
 
 ## 🗂️ Repository Structure
 
@@ -238,7 +240,7 @@ flowchart TD
     Linux --> Validated
     Mac --> Validated
     Validated --> ReleaseEligible{"Push or manual run<br/>on main?"}
-    ReleaseEligible -->|"Yes"| Upload["Upload dap-app-1.1.0.zip"]
+    ReleaseEligible -->|"Yes"| Upload["Upload dap-app-1.2.0.zip"]
     ReleaseEligible -->|"Pull request"| Ready["PR wheel validation complete"]
 
     classDef trigger fill:#F1F5F9,stroke:#64748B,color:#0F172A,stroke-width:2px
@@ -400,24 +402,23 @@ Official repositories and documentation for the tools used in this project:
 - [GitHub Actions documentation](https://docs.github.com/en/actions) — Configuring CI workflows and automated checks.
 - [Ruff documentation](https://docs.astral.sh/ruff/) — Checking Python code quality and formatting.
 
-## Release 1.1.0
+## Release 1.2.0
 
-See the [changelog](CHANGELOG.md) for the changes since `1.0.0` and upgrade notes.
+See the [changelog](CHANGELOG.md) for the changes since `1.1.0` and upgrade notes.
 
-- **Automated frontend and expanded backend tests.** Cover form validation,
-  report review, backend recovery, session times, and concurrent report changes.
-- **Service status caching.** Reuse status results for 60 seconds while keeping
-  startup checks, automatic refresh, and immediate manual retries.
-- **Database startup initialization.** Create or upgrade the schema once at
-  startup instead of checking it during every storage operation.
-- **Paginated report history.** Browse 25 reports per page with Previous and Next
-  controls. API consumers can use `limit` and `offset` query parameters.
-- **HTTP connection reuse.** Reuse the backend Ollama client and frontend
-  clients within each browser session, with cleanup when they are released.
-- **Actionable validation errors.** Show session-time and field-validation
-  explanations while preserving pending edits after a rejected save.
-- **Local proxy bypass.** Connect directly to loopback backends while retaining
-  environment proxy support for remote backends.
+- **Local document import.** Extract text from PNG, JPEG, and PDF documents
+  without Ollama. Review and correct the text before adding it to Session Notes.
+- **Explicit insertion.** Append to existing notes or replace them while keeping
+  Session Details. Importing does not save or generate a report automatically.
+- **Bounded extraction.** File, page, pixel, output, and processing-time limits
+  protect the local workflow. Extracted notes must fit the 4,000-character limit.
+- **Recognition input/output fixes.** Preserve transparent-image text and return
+  UTF-8 results regardless of the Windows pipe encoding.
+- **Expanded CI checks.** Scan backend and frontend code, enforce separate 90%
+  coverage thresholds, and build candidate wheels on branch pushes. Installed-wheel
+  validation includes real PNG/PDF recognition on the configured OS matrix.
+- **Existing workflows retained.** Manual drafting, AI-assisted generation,
+  report review, and PDF export continue without adding user accounts.
 
 ## Future Improvements
 

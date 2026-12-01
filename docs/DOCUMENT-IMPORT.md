@@ -2,9 +2,9 @@
 
 ## Setup
 
-This feature is implemented on `features/ocr-document-import`. Install this
-branch's dependencies; the published 1.1.0 wheel does not include these changes.
-From the repository root, with your Python 3.12 environment active:
+Document import is included in 1.2.0. Installing the 1.2.0 wheel also installs
+its OCR dependencies. For a source checkout, run this from the repository root
+with your Python 3.12 environment active:
 
 ```shell
 python -m pip install -r requirements.txt
@@ -83,9 +83,8 @@ preview while editing; starting/opening another report clears import state.
 Only the explicitly saved report's source notes are persisted.
 
 The worker is a separate process with time and input limits, not an OS security
-sandbox. Do not expose the unauthenticated 1.1.0 backend to untrusted networks.
-When merging into the authenticated branch, protect this route with its account
-dependency and verify session/logout handling before enabling imports there.
+sandbox. This version does not require login. Keep the unauthenticated backend
+on a trusted local machine and use synthetic data for development and testing.
 
 ## Testing and Packaging
 

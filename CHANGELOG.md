@@ -1,7 +1,57 @@
 # Changelog
 
-Major changes to the DAP Documentation Assistant. Versions use release tags
-such as `1.0.0` and `1.1.0`, without a `v` prefix.
+Major changes to the DAP Documentation Assistant.
+
+## 1.2.0
+
+This release adds local document import while retaining the existing workflow
+without login or user accounts.
+
+### Added
+
+- PNG, JPEG, and PDF text extraction through a dedicated backend OCR worker,
+  using RapidOCR and bundled models without Ollama or a separate OCR executable.
+- A frontend upload panel with file browsing and drag-and-drop, editable text
+  review, and explicit Append/Replace insertion into Session Notes. Unsaved
+  notes and Session Details are preserved; extraction does not save a report.
+- Limits for uploaded bytes, PDF pages, decoded dimensions, extracted output,
+  and worker runtime. The worker process is terminated on timeout, and the
+  existing 4,000-character notes limit is checked without silent truncation.
+- OCR unit and integration tests covering validation, worker failures, PDF
+  handling, reviewed insertion, and saving imports into existing drafts.
+- Real PNG/PDF recognition in the installed-wheel checker used by the Windows,
+  Ubuntu, and macOS validation jobs.
+- Document import setup, workflow, data-handling, and recognition-limit guides.
+
+### Changed
+
+- Bandit scans frontend and backend code. Coverage combines both test suites
+  and requires at least 90% independently for frontend and backend.
+- Branch pushes build a candidate wheel after checks pass. Cross-platform
+  validation runs on PRs targeting `main`, pushes to `main`, and manual runs on
+  `main`; final versioned uploads remain limited to main pushes and manual main runs.
+- Git attributes and EditorConfig keep repository text line endings consistent
+  across platforms while preserving PDF files as binary.
+
+### Fixed
+
+- Worker JSON is explicitly encoded as UTF-8, preserving non-ASCII recognized
+  text regardless of the Windows pipe encoding.
+- Transparent PNGs are composited onto white before recognition, preserving
+  visible ink in RGBA, grayscale-alpha, and palette images.
+
+### Upgrade Notes
+
+- Stop the app and back up its database before installing
+  `dap_app-1.2.0-py3-none-any.whl` with the existing environment's Python.
+  Retain the same working folder or `DAP_DB_PATH` to keep saved reports.
+- OCR requires the additional Python dependencies installed with the wheel.
+  Package installation needs access to downloads; recognition uses local models.
+- This update does not introduce accounts or alter the report database for OCR.
+  Uploaded documents and previews are not saved in SQLite; only notes explicitly
+  saved through the report workflow are persisted.
+- Review all extracted text against its source. Handwriting quality varies;
+  representative handwritten samples still need acceptance testing.
 
 ## 1.1.0
 

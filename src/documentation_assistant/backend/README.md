@@ -1,6 +1,6 @@
 # FastAPI Backend
 
-The FastAPI backend supports manual and AI-assisted DAP drafts, searchable
+The 1.2.0 FastAPI backend supports manual and AI-assisted DAP drafts, searchable
 report history, document text extraction, review and approval, and PDF downloads. It saves source notes
 and reports in SQLite and uses local Ollama for AI generation. Use synthetic
 student data for development and testing.
@@ -141,8 +141,8 @@ timeouts `504`. The renderer processes PDF pages rather than relying solely on
 embedded text. Ollama is not involved.
 
 See [document import](../../../docs/DOCUMENT-IMPORT.md) for setup, data handling,
-handwriting limitations, frontend review, and tests. This 1.1.0-based route is
-unauthenticated; add the account dependency when merging into the 2.0.0 branch.
+handwriting limitations, frontend review, and tests. This 1.2.0 workflow has
+no login requirement; report and document routes are intended for trusted local use.
 
 ## Local Setup
 

@@ -30,7 +30,7 @@ async def extract_text(request: Request, response: Response) -> ExtractedDocumen
 
     The frontend sends uploaded bytes directly, avoiding multipart buffering
     before validation. Stop reading at the upload limit, including chunked bodies.
-    This router intentionally has no account dependency on the 1.1.0 branch.
+    This local workflow intentionally has no account dependency.
     """
     headers = {"Cache-Control": "no-store"}
     response.headers.update(headers)
