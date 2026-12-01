@@ -1,6 +1,6 @@
 # FastAPI Backend
 
-The 2.0.0 FastAPI backend supports manual and AI-assisted DAP drafts, searchable
+The 2.1.0 FastAPI backend supports manual and AI-assisted DAP drafts, searchable
 report history, document text extraction, review and approval, and PDF downloads. It saves source notes
 and reports in SQLite and uses local Ollama for AI generation. Use synthetic
 student data for development and testing.
@@ -205,7 +205,7 @@ python -m pip install -r requirements.txt
 
 ## Local Account Setup
 
-Version 2.0.0 includes account setup, backend login, report ownership, and
+Version 2.1.0 includes account setup, backend login, report ownership, and
 administrator-only review. All report endpoints require a
 valid bearer session. Sign in through Streamlit, or use `/docs` and its
 **Authorize** button to test the backend directly.

@@ -9,9 +9,9 @@ AI-powered documentation assistant for school social workers, developed as a UMG
 
 ## Quick Start
 
-[Watch the earlier 1.1.0 demo](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/releases/download/1.1.0/demo110.mp4)
+[Watch the earlier 1.1.0 demo (before login and OCR)](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/releases/download/1.1.0/demo110.mp4)
 
-Install Python 3.12, then download `dap_app-2.0.0-py3-none-any.whl` from the
+Install Python 3.12, then download `dap_app-2.1.0-py3-none-any.whl` from the
 **Assets** section of the [GitHub release](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/releases).
 Save the wheel in a folder you want to use for the app and open a terminal in that folder.
 
@@ -26,7 +26,7 @@ Once `py -3.12 --version` shows Python 3.12, run the commands below. If
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install .\dap_app-2.0.0-py3-none-any.whl
+.\.venv\Scripts\python.exe -m pip install .\dap_app-2.1.0-py3-none-any.whl
 .\.venv\Scripts\dap-assistant.exe init-demo-users
 .\.venv\Scripts\dap-assistant.exe
 ```
@@ -35,7 +35,7 @@ py -3.12 -m venv .venv
 
 ```sh
 python3.12 -m venv .venv
-./.venv/bin/python -m pip install ./dap_app-2.0.0-py3-none-any.whl
+./.venv/bin/python -m pip install ./dap_app-2.1.0-py3-none-any.whl
 ./.venv/bin/dap-assistant init-demo-users
 ./.venv/bin/dap-assistant
 ```
@@ -53,7 +53,15 @@ for platform-specific instructions.
 The app saves reports in `data/dap.db` under the folder where you launched it.
 Press **Ctrl+C** in the launch terminal to stop the app.
 
-### Upgrade from 1.x to 2.0.0
+### Upgrade from 2.0.0
+
+Stop the app and back up the database. Install the 2.1.0 wheel with the same
+environment's Python, then launch from the same working folder or retain
+`DAP_DB_PATH`. Existing accounts, report ownership, approval records, and audit
+history are preserved. Continue using your existing accounts. The wheel installs
+the OCR dependencies; importing documents does not add database tables.
+
+### Upgrade from 1.x to 2.1.0
 
 Stop the app before upgrading. Keep a backup of `data/dap.db` while the app
 is stopped, or back up the file selected by `DAP_DB_PATH` if you configured
@@ -73,13 +81,15 @@ login do not automatically claim them. A trusted maintenance operation can use
 `assign_report_owner` to assign an unowned report; there is no ownership-assignment
 screen or public endpoint. See [Report Ownership Storage](src/documentation_assistant/backend/README.md#report-ownership-storage).
 
-The wheel includes the frontend, backend, PDF template, and generation prompt.
+The wheel installs the frontend, backend, PDF template, generation prompt,
+and dependencies for local document recognition. No separate OCR executable
+or model setup is required for the pinned OCR packages.
 Ollama and its model are installed separately and are only needed for AI-assisted
 drafting. See the [Ollama guide](docs/LOCAL-OLLAMA-SETUP.md) to choose another model.
 
 ## Accounts and Permissions
 
-Version **2.0.0** adds authentication, report ownership, role-based review,
+Version **2.1.0** includes authentication, report ownership, role-based review,
 user management, and account audit history. For a source installation, use a
 Python 3.12 environment and run these commands from the repository root:
 
@@ -399,7 +409,7 @@ flowchart TD
     Linux --> Validated
     Mac --> Validated
     Validated --> ReleaseEligible{"Push or manual run<br/>on main?"}
-    ReleaseEligible -->|"Yes"| Upload["Upload dap-app-2.0.0.zip"]
+    ReleaseEligible -->|"Yes"| Upload["Upload dap-app-2.1.0.zip"]
     ReleaseEligible -->|"Pull request"| Ready["PR wheel validation complete"]
 
     classDef trigger fill:#F1F5F9,stroke:#64748B,color:#0F172A,stroke-width:2px
@@ -455,7 +465,7 @@ To prepare a release, run **CI Pipeline** manually on `main`. After the wheel
 checks pass, download `dap-app-<version>` from **Artifacts** and extract the
 `.whl` for the GitHub Release.
 
-Before publishing `2.0.0`, verify the final commit on `main` with both workflows.
+Before publishing `2.1.0`, verify the final commit on `main` with both workflows.
 Enable the optional DAP quality cases in **Live Ollama Test**. CI uses
 `qwen3:4b`, while the app defaults to `qwen3:8b`; also review representative
 drafts locally with the model you intend to demonstrate.
@@ -464,7 +474,7 @@ Install the validated wheel in a separate environment and walk through
 creation, saving, reopening, editing, approval, and PDF export. Check backend
 and Ollama outage recovery, and verify that unsaved browser form edits survive
 status-panel checks and automatic refreshes. Also verify both roles, account
-management, session revocation, and audit history. Tag the verified commit `2.0.0`
+management, session revocation, and audit history. Tag the verified commit `2.1.0`
 and attach its validated wheel to the GitHub Release. The workflows upload
 artifacts; they do not create a release or publish to a package registry.
 
@@ -565,23 +575,25 @@ Official repositories and documentation for the tools used in this project:
 - [GitHub Actions documentation](https://docs.github.com/en/actions) — Configuring CI workflows and automated checks.
 - [Ruff documentation](https://docs.astral.sh/ruff/) — Checking Python code quality and formatting.
 
-## Release 2.0.0
+## Release 2.1.0
 
-Version 2.0.0 introduces authenticated, account-based access. See the
-[changelog](CHANGELOG.md) for the changes since `1.1.0` and the upgrade notes above.
+Version 2.1.0 adds document import to the authenticated, account-based workflow.
+See the [changelog](CHANGELOG.md) for the changes since `2.0.0` and upgrade notes.
 
-- **Accounts and sessions.** Argon2id passwords, revocable eight-hour sessions,
-  login throttling, and explicit local account setup.
-- **Report permissions.** Users see their own reports; admins can review all
-  reports and approve or reopen them. Owners control draft editing and deletion.
-- **User management.** Admin account creation, search, activation, renaming,
-  role changes, and password reset, plus self-service password changes.
-- **Account audit history.** Transactional records of account actions, excluding
-  credentials and report content, with an admin-only history view.
-- **Authentication optimizations.** One-query session verification, indexes
-  for revocation and cleanup, and indexed account-filtered audit reads.
-- **Session safeguards.** Idle pages verify server access every 60 seconds;
-  AI saves revalidate the session inside the report write transaction.
+- **Local document recognition.** Import PNG, JPEG, or PDF text without Ollama,
+  review and correct it, then explicitly append it to or replace Session Notes.
+- **Preserved editing state.** Import controls retain unsaved notes and Session
+  Details, enforce the notes limit, and save reports only through explicit actions.
+- **Protected extraction.** Both roles can import documents. The backend checks
+  the initiating session before processing and again before returning a preview.
+- **Private-state cleanup.** Logout, expiry, or detected revocation clears uploads,
+  extracted text, and pending insertions alongside other private browser state.
+- **Recognition fixes.** UTF-8 worker output preserves non-ASCII text on Windows;
+  transparent images are flattened onto white to preserve visible ink.
+- **Existing account controls retained.** Report ownership, admin-only approval,
+  user management, password changes, and audit history continue unchanged.
+- **Expanded regression and packaging checks.** Tests cover authenticated OCR,
+  session revocation during extraction, and real installed PNG/PDF recognition.
 
 ## Future Improvements
 

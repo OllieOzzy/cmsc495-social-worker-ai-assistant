@@ -281,7 +281,7 @@ requires checking its structured output and reviewing draft quality. The
 GitHub live workflow uses `qwen3:4b` for its runner tests; that does not change
 the app's local default.
 
-In 2.0.0, report endpoints require an authenticated account. Create initial
+In 2.1.0, report endpoints require an authenticated account. Create initial
 accounts against the backend's database, then start FastAPI and open `/docs`.
 Execute `POST /auth/login`, copy the returned `access_token`, and paste it into
 Swagger's **Authorize** bearer-token field. Send synthetic notes to

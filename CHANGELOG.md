@@ -2,6 +2,48 @@
 
 Major changes to the DAP Documentation Assistant.
 
+## 2.1.0
+
+This release adds local document import to the authenticated account and
+permission workflow introduced in 2.0.0.
+
+### Added
+
+- Local document import for signed-in users: PNG, JPEG, and PDF recognition,
+  editable text review, and explicit Append/Replace insertion into Session Notes.
+  Extraction runs without Ollama and does not save a report. Unsaved notes and
+  Session Details are retained during the import workflow.
+- A dedicated extraction worker with upload, page, pixel, output, and runtime
+  limits. Uploaded files and previews are not persisted in SQLite.
+- Session checks before extraction and again before returning private preview
+  text. Expired, revoked, or deactivated sessions receive `401`; browser logout
+  and detected invalid sessions clear uploaded files and pending import state.
+- Regression tests for authenticated imports and session revocation during OCR,
+  plus real PNG/PDF recognition in installed-wheel validation.
+- Document-import guides and updated architecture diagrams and test descriptions.
+
+### Fixed
+
+- Worker JSON is explicitly encoded as UTF-8 so non-ASCII recognized text is
+  preserved independently of the Windows pipe encoding.
+- Transparent PNGs are composited onto white before recognition, preserving
+  visible ink in RGBA, grayscale-alpha, and palette images.
+
+### Upgrade Notes
+
+- Stop the app and back up its database before installing
+  `dap_app-2.1.0-py3-none-any.whl` using the existing environment's Python.
+  Retain the same working folder or `DAP_DB_PATH` to keep the same database.
+- Existing 2.0.0 accounts, roles, report ownership, approval records, and audit
+  history are preserved. Existing installations continue using their accounts;
+  fresh installations still need explicit initial account creation.
+- OCR dependencies and bundled recognition models are installed with the wheel.
+  Package installation requires downloads; recognition uses local models.
+- Upgrading from 1.x also requires the account setup and ownership considerations
+  described under 2.0.0. Existing report permissions and review requirements remain.
+- Review extracted text against its source. Handwriting quality varies and still
+  needs representative acceptance testing.
+
 ## 2.0.0
 
 This major release introduces authentication and account-based access.
@@ -20,13 +62,6 @@ This major release introduces authentication and account-based access.
 
 ### Added
 
-- Local document import for signed-in users: PNG, JPEG, and PDF recognition,
-  editable text review, and explicit Append/Replace insertion into Session Notes.
-  Extraction runs without Ollama and does not save a report. Upload, page,
-  pixel, output, and worker-time limits bound processing. Sessions are rechecked
-  before returning previews; private import state is cleared on sign-out or expiry.
-- Regression tests for authenticated imports and session revocation during OCR,
-  plus real PNG/PDF recognition in the installed-wheel validation.
 - Authentication failure history in the existing administrator audit view:
   failed and throttled logins and current-password attempts, including unknown
   usernames, without credential values or report content. Authentication entries

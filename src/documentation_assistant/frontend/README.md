@@ -1,6 +1,6 @@
 # Streamlit Frontend
 
-The 2.0.0 frontend lets school social workers sign in, create, review, and download Data,
+The 2.1.0 frontend lets school social workers sign in, create, review, and download Data,
 Assessment, and Plan (DAP) reports. It also imports reviewed document text into
 Session Notes and sends authenticated report and extraction requests to FastAPI.
 

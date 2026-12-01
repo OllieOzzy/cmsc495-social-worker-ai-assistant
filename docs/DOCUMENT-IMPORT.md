@@ -2,9 +2,9 @@
 
 ## Setup
 
-Document import is integrated with the 2.0.0 account and permission workflow.
-Install this branch's dependencies; the published 1.1.0 wheel does not include these changes.
-From the repository root, with your Python 3.12 environment active:
+Document import is included in the authenticated 2.1.0 workflow. Installing the
+2.1.0 wheel also installs its OCR dependencies. For a source checkout, run this
+from the repository root with your Python 3.12 environment active:
 
 ```shell
 python -m pip install -r requirements.txt
