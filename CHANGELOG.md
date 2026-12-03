@@ -9,6 +9,11 @@ without login or user accounts.
 
 ### Added
 
+- Live Ollama quality evaluation now covers ten synthetic cases, including
+  negation, tentative referrals, and instructions embedded in notes. The optional
+  CI job records request timings and uploads drafts, environment/model details,
+  test outcomes, and a human-review checklist. Timing is informational;
+  automated quality checks do not establish overall AI accuracy.
 - PNG, JPEG, and PDF text extraction through a dedicated backend OCR worker,
   using RapidOCR and bundled models without Ollama or a separate OCR executable.
 - A frontend upload panel with file browsing and drag-and-drop, editable text

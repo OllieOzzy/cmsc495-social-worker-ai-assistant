@@ -422,3 +422,9 @@ Remove-Item Env:RUN_LIVE_OLLAMA
 ```bash
 RUN_LIVE_OLLAMA=1 python -m pytest tests/llm -v -s
 ```
+
+The quality suite records per-case request times and saves drafts and review
+evidence under `build/ollama-evaluation/`. Timing is informational; quality
+assertions and request failures remain blocking. These tests do not establish
+overall model accuracy. See the [AI evaluation guide](../../../docs/AI-EVALUATION.md)
+for the ten cases, downloadable CI results, and human-review steps.

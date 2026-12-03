@@ -316,7 +316,8 @@ flowchart TD
     Ubuntu --> Passed["All smoke tests pass"]
     Windows --> Passed
     Mac --> Passed
-    Passed -->|"If quality tests are selected"| Quality["Ubuntu DAP quality tests"]
+    Passed -->|"If quality tests are selected"| Quality["Ubuntu DAP quality checks and request timings"]
+    Quality --> Evidence["Summary and downloadable drafts, timings, and review checklist"]
 
     classDef trigger fill:#F1F5F9,stroke:#64748B,color:#0F172A,stroke-width:2px
     classDef smoke fill:#CCFBF1,stroke:#0F766E,color:#134E4A,stroke-width:2px
@@ -324,7 +325,7 @@ flowchart TD
 
     class Start trigger
     class Ubuntu,Windows,Mac,Passed smoke
-    class Quality quality
+    class Quality,Evidence quality
 ```
 
 To check actual model output, go to **Actions → Live Ollama Test → Run workflow**.
@@ -364,12 +365,18 @@ Streamlit interface or fully evaluate report quality.
 
 #### Optional DAP quality tests
 
-Select **Run the Ubuntu DAP quality cases after all smoke tests pass** when
-starting the workflow to check generated sections against synthetic notes and
-print the drafts for review. This separate job runs only on Ubuntu, after all
-three smoke tests pass, and uses the same setup action to prepare Ollama. Its
-purpose is to examine report content in more detail, while the smoke tests
-check the basic backend workflow across the supported operating systems.
+Select **Run Ubuntu DAP quality cases with timings and review artifacts** when
+starting the workflow. After all three smoke tests pass, the Ubuntu job runs ten
+synthetic cases and measures the existing generation requests. It publishes a
+summary and uploads drafts, per-case timings, environment/model details, pytest
+results, and blank human-review columns, including completed failed attempts.
+Timing is informational; failed requests and quality assertions still fail the job.
+
+These are targeted regression checks, not an overall AI accuracy score. Timings
+cover different inputs after CI model preload, not cold starts or repeated trials.
+Review the saved drafts manually and keep the `qwen3:4b` CI results separate from
+local `qwen3:8b` evaluations. See the [AI evaluation guide](docs/AI-EVALUATION.md)
+for instructions, artifact contents, and measurement limitations.
 
 ### Run Python checks locally
 
