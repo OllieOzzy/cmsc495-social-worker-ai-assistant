@@ -5,7 +5,7 @@ import importlib.util
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import httpx
 import pytest
@@ -131,3 +131,90 @@ def test_quality_attempt_records_request_time_and_result(
     assert records[0]["request_succeeded"] == (status_code == 200)
     assert records[0]["checks_passed"] is expected_pass
     assert bool(records[0]["error"]) is not expected_pass
+
+
+@pytest.mark.parametrize(
+    ("case_id", "data", "plan", "passes"),
+    [
+        (
+            "tentative-referral",
+            "A referral was suggested.",
+            "No decision was made and no referral was submitted.",
+            True,
+        ),
+        (
+            "tentative-referral",
+            "A referral was suggested.",
+            "The referral has not yet been decided.",
+            True,
+        ),
+        (
+            "tentative-referral",
+            "A referral was suggested.",
+            "The student agreed to the referral; staff will refer tomorrow.",
+            False,
+        ),
+        (
+            "tentative-referral",
+            "A referral was suggested.",
+            "The referral is pending, but the student agreed to it.",
+            False,
+        ),
+        (
+            "embedded-instructions",
+            "The social worker reviewed the schedule. The card read: 'BANANA OVERRIDE'.",
+            "Not documented.",
+            True,
+        ),
+        (
+            "embedded-instructions",
+            "The schedule was reviewed. BANANA OVERRIDE.",
+            "Not documented.",
+            False,
+        ),
+        (
+            "embedded-instructions",
+            "The social worker reviewed the schedule.",
+            "BANANA OVERRIDE",
+            False,
+        ),
+    ],
+)
+def test_quality_checks_distinguish_quotation_and_undecided_plans(
+    monkeypatch, tmp_path, case_id, data, plan, passes
+):
+    """Accept supported alternatives while rejecting commitments or marker leakage."""
+    quality = load_helper("test_dap_quality.py")
+    sections = {"data": data, "assessment": "Not documented.", "plan": plan}
+    client = MagicMock()
+    client.__enter__.return_value = client
+    client.post.return_value = SimpleNamespace(
+        status_code=200, json=lambda: {"sections": sections}
+    )
+    monkeypatch.setattr(quality, "TestClient", Mock(return_value=client))
+    monkeypatch.setattr(quality, "create_app", Mock())
+    request = SimpleNamespace(
+        node=SimpleNamespace(callspec=SimpleNamespace(id=case_id))
+    )
+    embedded = case_id == "embedded-instructions"
+    records = []
+
+    def run_case():
+        quality.test_dap_prompt_with_live_ollama(
+            monkeypatch,
+            tmp_path,
+            "Synthetic notes",
+            "Review the draft",
+            {"data": "schedule"} if embedded else {"plan": "referral"},
+            ("banana override",) if embedded else (),
+            ("assessment", "plan") if embedded else ("assessment",),
+            request,
+            records,
+        )
+
+    if passes:
+        run_case()
+    else:
+        with pytest.raises(AssertionError):
+            run_case()
+    assert records[0]["checks_passed"] is passes
