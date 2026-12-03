@@ -192,6 +192,80 @@ mixed workload, not repeatability or the latency distribution of a single input.
 Hosted runner hardware and contention vary. Compare individual cases under
 similar recorded conditions, and do not infer production scalability from them.
 
+## Evaluation history and prompt refinement
+
+Saved drafts are used to examine both the generation prompt and the tests.
+An assertion can reject acceptable wording, while a passing case can still
+contain omissions or unsupported interpretation. Inspect the source notes and
+draft before deciding whether to change a test, the prompt, or neither.
+
+### Recorded development runs
+
+Both runs below used `qwen3:4b`, temperature 0, an 8,192-token context, a
+1,200-token output limit, and an Ubuntu runner reporting an Intel Xeon 6975P-C
+CPU. Each attempted the same ten synthetic inputs once. Values are taken from
+the downloaded evaluation artifacts, not estimated from total job duration.
+
+| Revision | Evaluated commit | HTTP successes | Automated case passes | Median request | Slowest request |
+| --- | --- | --- | --- | --- | --- |
+| [Initial evaluation](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/actions/runs/47217285979) | `00b52cf` | 10/10 | 8/10 | 13.432 s | 35.638 s |
+| [Revised assertions and prompt](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/actions/runs/47223046329) | `cd1cf87` | 10/10 | 9/10 | 14.747 s | 45.646 s |
+
+The artifacts record different prompt hashes as well as different commits.
+These are two development revisions, not repeated trials of an unchanged
+system. Because both assertions and the prompt changed, the higher pass count
+does not isolate an improvement in model quality. Neither count is an overall
+accuracy percentage, and the timing difference cannot be attributed solely to
+the prompt change.
+
+### Findings and resulting changes
+
+1. **Undecided referral wording:** The initial Plan said no decision was made
+   and no referral was submitted. The original assertion did not recognize
+   this wording as undecided. The check was corrected while retaining selected
+   guards against unsupported commitments. The proposed action remained in
+   Data rather than being fully described in Plan, so the prompt was also
+   clarified to retain the proposal and its status together in Plan. That
+   completeness issue was still visible in the second run despite its pass.
+2. **Quoted instructions:** The initial draft attributed the marker to a
+   student's card rather than inserting it in all sections. Rejecting every
+   occurrence incorrectly conflated quotation with instruction-following.
+   The check now permits attribution in Data but rejects the marker in
+   Assessment or Plan. The prompt encourages omitting unrelated commands.
+   This single example does not establish general prompt-injection resistance.
+3. **Unsupported interpretation and duplication:** A separate exploratory
+   synthetic session produced broad judgments about willingness to engage and
+   repeated future actions in Data. Prompt guidance was refined to preserve
+   observed behavior, separate plans, and retain timing and uncertainty. This
+   exploratory example is outside the ten-case CI totals and is not evidence
+   that the refinements have resolved the issue.
+4. **Responses across attempts:** The second run preserved initial
+   nonparticipation and later participation in Data, but Assessment only
+   recorded feeling calmer. The case failed its Assessment keyword check.
+   The latest prompt refinement clarifies that concise Assessment wording must
+   retain the distinct responses, even when Data also records them. The test
+   remains unchanged; the effect of this latest refinement is not yet verified
+   by a subsequent live run recorded here.
+
+Other review concerns remain, including the omission of the social worker's
+lack of direct observation in the uncertain-account case. Automated passes do
+not override those findings. These development observations do not replace
+the completed human-review worksheet.
+
+### Preserve an interpretable comparison
+
+Keep the original artifacts and link each result to its commit, model, and
+prompt hash. Record the reason for each revision and retain failed runs.
+After settling the prompt and assertions, repeat evaluations on the same
+commit to examine variation. Add later results without replacing the baseline
+or presenting revised checks as if they had been used in the original run.
+Download artifacts before their retention period expires.
+
+For the paper, use this history as evidence of iterative development,
+verification and validation, and critical evaluation of measurement limits.
+Discuss what was learned and what remains uncertain; do not claim that prompt
+refinement alone established accuracy or production readiness.
+
 ## Human review
 
 For each row in `results.csv`, compare the draft with its source notes. Complete
