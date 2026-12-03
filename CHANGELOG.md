@@ -30,6 +30,11 @@ without login or user accounts.
 
 ### Changed
 
+- Clarified the DAP prompt's handling of scoped denials, instructions embedded
+  in notes, and proposed next steps that remain undecided. Assessment wording
+  emphasizes documented progress and professional observations in school sessions.
+  Additional guidance limits unsupported motivation judgments, reduces repeated
+  future actions in Data, and preserves each planned action's timing and certainty.
 - Bandit scans frontend and backend code. Coverage combines both test suites
   and requires at least 90% independently for frontend and backend.
 - Branch pushes build a candidate wheel after checks pass. Cross-platform
