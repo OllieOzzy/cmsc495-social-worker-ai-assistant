@@ -70,6 +70,10 @@ runs:
           'quality' { $pytestArgs = @('tests/llm/test_dap_quality.py', '-v', '-s') }
           default { throw "Unknown live Ollama test suite: $env:TEST_SUITE" }
         }
+        if ($env:TEST_SUITE -eq 'quality') {
+          $env:DAP_EVALUATION_DIR = 'build/ollama-evaluation'
+          $pytestArgs += @('--junitxml=build/ollama-evaluation/pytest-results.xml')
+        }
         $executable = switch ($env:RUNNER_OS) {
           'Linux' { 'ollama/bin/ollama' }
           'Windows' { 'ollama/ollama.exe' }
