@@ -97,7 +97,8 @@ representative sample of all school social-work documentation.
 - **Scenario and goal:** Rough notes mix an earlier incident, observations,
   breathing attempts, and a reported change in feelings. Improve readability
   while preserving sequence, attribution, and different responses.
-- **Automated checks:** Data contains `breathing`, Assessment contains `first`,
+- **Automated checks:** Data contains `breathing`; Assessment contains an initial
+  response cue such as `first` or `initially`,
   Plan is `Not documented.`, and the name `Alex` and typo `furnitures` are absent.
 - **Human review:** Important events remain, the hallway incident is a student
   report, and initial nonparticipation is distinct from later participation.
