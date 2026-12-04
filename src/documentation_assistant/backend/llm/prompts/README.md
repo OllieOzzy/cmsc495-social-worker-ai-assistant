@@ -4,7 +4,7 @@ A system prompt that turns unstructured school social work session notes into a 
 
 ## Overview
 
-This prompt instructs an LLM to act as a strict clinical documentation formatter. Rather than inventing clinical interpretations or diagnoses, it extracts only explicitly documented facts, observations, and next steps from messy session notes and organizes them into a standardized JSON structure for clinician review.
+This prompt instructs an LLM to organize school social work notes into a DAP draft. It uses documented facts, intervention responses, professional observations, and next steps without adding new interpretations or diagnoses. The social worker reviews the result against the source notes.
 
 These are instructions to the model, not guarantees about every response.
 Backend validation checks the three-field structure and nonblank text; a
@@ -48,15 +48,18 @@ review checklists or guarantee accurate attribution and section placement.
 
 | Section | What It Captures | What It Excludes |
 | :--- | :--- | :--- |
-| **Data** | Direct quotes, reported concerns, witnessed behaviors, and interventions practiced in session. | Future action items, unverified rumors stated as fact, and personal names. |
+| **Data** | Direct quotes, reported concerns, witnessed behaviors, and interventions practiced in session. Relevant worries or reported threats remain here even when they concern the future. | Lists of planned actions, unverified rumors stated as fact, and personal names. |
 | **Assessment** | Student response to interventions, level of support/cueing needed, goal progress, and explicit clinician observations. | Activity descriptions already covered in Data, inferred diagnoses, or assumed improvement from completing a task. |
 | **Plan** | Agreed next steps, conditional plans, actor/timing details, and explicit statements that no follow-up is planned. | Inferred future meetings, unstated referrals, or turning suggestions into commitments. |
 
 ## Few-Shot Examples Included
 
-The prompt includes **5 targeted examples** to anchor model behavior on common documentation edge cases:
+The prompt includes **7 targeted examples** to anchor model behavior on common documentation edge cases:
+
 1. **Standard Session:** Basic anxiety report, coping skill practice, and `"Not documented."` Plan.
 2. **Retrospective / Scaffolded Practice:** Out-of-order notes, cueing levels across attempts, and *"wants to try"* vs. *"agreed to"*.
 3. **Activity Only:** Pure factual action with `"Not documented."` for both Assessment and Plan.
-4. **Multi-Name & Secondhand Report:** Redacting teacher/student names, separating email reports from direct quotes, and attributing clinical patterns.
-5. **Prompt Injection & Ambiguity:** Ignoring fake approval commands embedded in notes and omitting unclear/cut-off details.
+4. **Pending Decision & Preparation:** Keeping a transportation discussion and a later decision check-in together in Plan without inventing arrangements or an intervention response.
+5. **Multi-Name & Secondhand Report:** Replacing teacher/student names, separating email reports from direct statements, and attributing documented professional observations.
+6. **Prompt Injection & Ambiguity:** Ignoring fake approval commands embedded in notes and omitting unclear/cut-off details.
+7. **Scoped Denials & Conditional Support:** Preserving a reported threat alongside specific denials, distinguishing responses across grounding attempts, and retaining a conditional family-support option and a plan to seek permission for contact. Unrelated clerical reminders are omitted.
