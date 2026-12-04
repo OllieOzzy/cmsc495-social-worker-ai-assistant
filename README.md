@@ -333,50 +333,16 @@ The [live workflow](.github/workflows/live-ollama.yml) is started manually and
 runs Ollama with `qwen3:4b`. It has two kinds of tests: smoke tests for basic
 compatibility and optional quality tests for generated report content.
 
-#### Smoke tests on Ubuntu, Windows, and macOS
+The three platform smoke jobs verify real generation, saving, and retrieval.
+When selected, the Ubuntu quality job follows after all three pass and records
+per-case response times alongside the ten content checks. Available quality
+results are uploaded even when an assertion fails.
 
-The workflow starts three independent jobs in parallel, one for each operating
-system. Each job uses the [shared setup action](.github/actions/setup-live-ollama/action.yml)
-to install Python dependencies, restore cached Ollama and model files when
-available, and download missing files. New Ollama downloads are checked against
-a SHA-256 checksum. The action starts a real Ollama server on the runner and
-preloads the model before running the test.
-
-The [smoke test](tests/llm/test_live_ollama.py) then checks the following workflow:
-
-1. Create a temporary SQLite database and a FastAPI app instance using the real
-   backend code. FastAPI's test client calls the app inside the test process;
-   no separate backend web server is needed.
-2. Send synthetic session notes to `/reports/generate`. The backend calls the
-   real Ollama server using the app's 240-second request timeout.
-3. Check that the request succeeds and returns an unapproved draft with nonempty
-   Data, Assessment, and Plan sections. For these notes, the Plan must say
-   `Not documented.` because no follow-up plan was provided.
-4. Create a new app instance using the same temporary database and retrieve the
-   report by its ID. Check that the notes and generated sections were saved
-   correctly, the status is still `draft`, and no approval timestamp is set.
-
-Running this same test on all three systems helps catch differences in setup,
-paths, startup commands, and backend integration. It verifies more than whether
-Ollama starts: the app must generate, save, and retrieve a draft successfully.
-Each job has its own temporary environment and database; it does not use your
-local reports or deploy a permanent service. The test does not exercise the
-Streamlit interface or fully evaluate report quality.
-
-#### Optional DAP quality tests
-
-Select **Run Ubuntu DAP quality cases with timings and review artifacts** when
-starting the workflow. After all three smoke tests pass, the Ubuntu job runs ten
-synthetic cases and measures the existing generation requests. It publishes a
-summary and uploads drafts, per-case timings, environment/model details, pytest
-results, and blank human-review columns, including completed failed attempts.
-Timing is informational; failed requests and quality assertions still fail the job.
-
-These are targeted regression checks, not an overall AI accuracy score. Timings
-cover different inputs after CI model preload, not cold starts or repeated trials.
-Review the saved drafts manually and keep the `qwen3:4b` CI results separate from
-local `qwen3:8b` evaluations. See the [AI evaluation guide](docs/AI-EVALUATION.md)
-for instructions, artifact contents, and measurement limitations.
+See the [AI evaluation guide](docs/AI-EVALUATION.md) for the smoke-test procedure,
+case-by-case criteria, supporting test groups, timing methodology, archived
+results, and human-review instructions. The checks are targeted regression
+checks, not an overall AI accuracy score. CI evaluates `qwen3:4b`; review
+`qwen3:8b` separately when using the app's default model.
 
 ### Run Python checks locally
 

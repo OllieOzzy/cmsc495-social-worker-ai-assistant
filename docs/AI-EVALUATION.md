@@ -5,6 +5,72 @@ uses mocked responses and does not measure model quality. This evaluation uses
 synthetic notes, temporary SQLite databases, and the application's generation
 endpoint. It does not change the installed app or its generation settings.
 
+## Test groups and what their results establish
+
+The [repository README](../README.md#live-ollama-ci-pipeline) provides the
+pipeline overview and diagram. This guide describes the evaluation methods,
+evidence, and limits rather than duplicating the general CI reference.
+
+| Group | Uses a real model? | Execution and purpose |
+| --- | --- | --- |
+| Live smoke test | Yes | The same generation-and-storage test runs in parallel on Ubuntu, Windows, and macOS. It checks basic compatibility and integration. |
+| Live DAP quality cases | Yes | Ten fixed synthetic cases run on Ubuntu when selected, after all smoke jobs pass. They check specific content requirements and print drafts for review. |
+| Request timing | Yes, during the quality cases | Times the existing requests; it adds no separate model calls or speed threshold. |
+| Evaluation helper unit tests | No | Regular CI checks report generation, metadata, request/error recording, and selected assertion behavior using controlled responses. |
+| Application unit and integration tests | No live model | Regular CI exercises backend and frontend behavior, including mocked generation failures and report workflows. These establish software behavior, not model accuracy. |
+
+The three platform smoke jobs must all succeed before the optional quality job
+starts. When the quality option is unchecked, only the smoke jobs run. A smoke
+failure prevents quality evaluation; it is not recorded as a quality-case failure.
+
+### Live smoke test: generation, saving, and retrieval
+
+The [smoke test](../tests/llm/test_live_ollama.py) follows these steps on each OS:
+
+1. The [shared setup action](../.github/actions/setup-live-ollama/action.yml)
+   installs dependencies, restores cached Ollama/model files or downloads
+   missing files, starts Ollama, and preloads the configured model.
+2. The test creates a temporary SQLite database and a FastAPI application.
+   `TestClient` invokes the backend in the test process. A separate FastAPI
+   server and the Streamlit frontend are not started.
+3. A synthetic note about nervousness and a breathing exercise is submitted to
+   `POST /reports/generate`. The app calls real Ollama using its 240-second
+   request timeout, validates the reply, and saves the draft.
+4. The test requires HTTP 200, status `draft`, and exactly Data, Assessment,
+   and Plan sections with nonblank values. Plan must be `Not documented.`
+   because this particular note gives no next step.
+5. A new application instance opens the same temporary database and retrieves
+   the draft through `GET /reports/{report_id}`. The notes and sections must
+   match the saved values, status must remain `draft`, and `approved_at` must
+   remain empty. This checks database persistence across application instances,
+   not recovery after a machine or process crash.
+6. The action stops the Ollama server when the test finishes. Failed jobs show
+   available Ollama logs to help distinguish startup and generation failures.
+
+The three jobs expose OS-specific setup, path, startup, and integration problems.
+They do not establish comprehensive content quality, browser usability, or the
+behavior of an installed wheel. Smoke outcomes are recorded in their GitHub job
+results and logs; the downloadable DAP evaluation artifact contains the Ubuntu
+quality cases, not three copies of the smoke test.
+
+### Supporting software and reporting tests
+
+The [evaluation helper tests](../tests/unit/test_llm_evaluation.py) use controlled
+HTTP responses and clocks to check successful and failed request recording,
+JSON/CSV output, summaries, blank human-review fields, and model metadata
+failure handling. They also exercise selected quality assertions. They do not
+generate drafts or measure the LLM's speed, and their test execution time is
+not an application performance result.
+
+The [backend testing guide](../src/documentation_assistant/backend/README.md#tests)
+and [frontend testing guide](../src/documentation_assistant/frontend/README.md#tests)
+describe application unit/integration coverage. The regular CI workflow also
+checks lint, formatting, security, coverage, and wheel packaging as described
+in the [CI reference](../README.md#continuous-integration). Those checks support
+reliability and maintainability; a mocked response or coverage percentage cannot
+establish factual accuracy of a real generated draft. Installed-wheel validation
+is separate from the live smoke test and covers packaged resources and app use.
+
 ## Run in GitHub Actions
 
 1. Open **Actions → Live Ollama Test → Run workflow**.
@@ -202,22 +268,40 @@ draft before deciding whether to change a test, the prompt, or neither.
 
 ### Recorded development runs
 
-Both runs below used `qwen3:4b`, temperature 0, an 8,192-token context, a
-1,200-token output limit, and an Ubuntu runner reporting an Intel Xeon 6975P-C
-CPU. Each attempted the same ten synthetic inputs once. Values are taken from
-the downloaded evaluation artifacts, not estimated from total job duration.
+All five archived runs used `qwen3:4b`, temperature 0, an 8,192-token context,
+a 1,200-token output limit, and an Ubuntu runner. Run 3 reported an AMD EPYC
+9V74 CPU; the other runs reported an Intel Xeon 6975P-C. Each attempted the
+same ten synthetic inputs once. Values are taken from downloaded evaluation
+artifacts, not estimated from total job duration.
 
 | Revision | Evaluated commit | HTTP successes | Automated case passes | Median request | Slowest request |
 | --- | --- | --- | --- | --- | --- |
 | [Initial evaluation](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/actions/runs/47217285979) | `00b52cf` | 10/10 | 8/10 | 13.432 s | 35.638 s |
 | [Revised assertions and prompt](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/actions/runs/47223046329) | `cd1cf87` | 10/10 | 9/10 | 14.747 s | 45.646 s |
+| [Repeated-attempt prompt refinement](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/actions/runs/47226487816) | `7d1639f` | 10/10 | 10/10 | 12.437 s | 108.405 s |
+| [Later prompt revision](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/actions/runs/47237499534) | `520ccd9` | 10/10 | 9/10 | 20.756 s | 74.195 s |
+| [Initial-response wording correction](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/actions/runs/47250607063) | `431f2b5` | 10/10 | 10/10 | 21.503 s | 77.589 s |
 
-The artifacts record different prompt hashes as well as different commits.
-These are two development revisions, not repeated trials of an unchanged
-system. Because both assertions and the prompt changed, the higher pass count
-does not isolate an improvement in model quality. Neither count is an overall
-accuracy percentage, and the timing difference cannot be attributed solely to
-the prompt change.
+Repository copies of the original summaries and JSON results are retained for
+[run 1](evaluation/run-01-00b52cf/summary.md),
+[run 2](evaluation/run-02-cd1cf87/summary.md),
+[run 3](evaluation/run-03-7d1639f/summary.md),
+[run 4](evaluation/run-04-520ccd9/summary.md), and
+[run 5](evaluation/run-05-431f2b5/summary.md).
+
+The artifacts record different prompt hashes and commits. These are development
+revisions, not repeated trials of an unchanged system. Both assertions and the
+prompt changed during development, and runner hardware also differed. Pass
+counts do not isolate improvements in model quality, are not overall accuracy
+percentages, and cannot be compared without noting the evaluated constraints.
+Timing differences cannot be attributed solely to prompt changes.
+
+Runs 4 and 5 used the same prompt hash, model, generation settings, and CPU
+model. All ten generated DAP outputs were identical between those runs.
+The change from 9/10 to 10/10 automated passes reflects the corrected assertion
+accepting "initially," not an improvement in the generated content. Run 5
+confirms that the live suite passes with that correction; human review remains
+separate from the automated result.
 
 ### Findings and resulting changes
 
@@ -243,15 +327,22 @@ the prompt change.
 4. **Responses across attempts:** The second run preserved initial
    nonparticipation and later participation in Data, but Assessment only
    recorded feeling calmer. The case failed its Assessment keyword check.
-   The latest prompt refinement clarifies that concise Assessment wording must
-   retain the distinct responses, even when Data also records them. The test
-   remains unchanged; the effect of this latest refinement is not yet verified
-   by a subsequent live run recorded here.
+   A subsequent prompt refinement emphasized distinct responses in Assessment.
+   Run 3 passed all ten automated cases, although its messy-notes Assessment
+   added unsupported independence. In run 4, Assessment used the acceptable
+   sequence "initially ... on the second attempt" but failed because the check
+   required the literal word `first`. The current assertion accepts equivalent
+   initial-response wording. The archived run-4 failure remains unchanged;
+   run 5 confirms the corrected check passes without changing the generated
+   response. That later pass does not retroactively change run 4's result.
 
-Other review concerns remain, including the omission of the social worker's
-lack of direct observation in the uncertain-account case. Automated passes do
-not override those findings. These development observations do not replace
-the completed human-review worksheet.
+Earlier uncertain-account outputs omitted the social worker's lack of direct
+observation; runs 3 and 4 retained it. The pending-referral proposal still
+appeared primarily in Data in those runs. Exploratory examples also showed
+name retention, attribution errors, and incomplete next steps. Automated passes
+do not override these findings. The constraints remain limited, including
+their handling of complex negation and unrecognized paraphrases. These
+development observations do not replace the completed human-review worksheet.
 
 ### Preserve an interpretable comparison
 
