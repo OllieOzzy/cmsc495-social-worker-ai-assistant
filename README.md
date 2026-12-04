@@ -8,6 +8,9 @@ AI-powered documentation assistant for school social workers, developed as a UMG
 - **Robert Williams** — Interface Designer
 - **Mikia Robinson** — Integration Lead
 
+See [Team Contributions](CONTRIBUTIONS.md) for each member's responsibilities
+and shared testing work.
+
 ## Quick Start
 
 [Watch the earlier 1.1.0 demo (does not show OCR)](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/releases/download/1.1.0/demo110.mp4)
@@ -78,6 +81,7 @@ handwriting limitations. This version does not require login or user accounts.
 📁 cmsc495-social-worker-ai-assistant/
 ├── 📄 README.md
 ├── 📄 CHANGELOG.md
+├── 📄 CONTRIBUTIONS.md
 ├── ⚙️ pyproject.toml
 ├── 📄 requirements.txt
 ├── ⚙️ .editorconfig
