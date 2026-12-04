@@ -1,5 +1,7 @@
 # Case 3:
 
+Work/study scheduling, changing engagement, and a proposed conversation with a manager.
+
 ## Session notes
 
 ![Synthetic session notes entered in the application](case-3-notes.png)

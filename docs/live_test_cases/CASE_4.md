@@ -1,5 +1,7 @@
 # Case 4:
 
+Teacher attribution, differing practice attempts, and a tentative classroom action.
+
 ## Session notes
 
 ![Synthetic session notes entered in the application](case-4-notes.png)

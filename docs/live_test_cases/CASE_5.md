@@ -1,5 +1,7 @@
 # Case 5:
 
+Attendance barriers, practical support, specific denials, and timed next steps.
+
 ## Session notes
 
 ![Synthetic session notes entered in the application](case-5-notes.png)

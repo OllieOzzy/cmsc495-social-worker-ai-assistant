@@ -1,5 +1,7 @@
 # Case 2:
 
+Grief-support information, no documented intervention response, and a decision dependent on transportation.
+
 ## Session notes
 
 ![Synthetic session notes entered in the application](case-2-notes.png)

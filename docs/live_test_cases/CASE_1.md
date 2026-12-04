@@ -1,5 +1,7 @@
 # Case 1:
 
+Test-related distress, a parent's report, partial relief, and study preparation. 
+
 ## Session notes
 
 ![Synthetic session notes entered in the application](case-1-notes.png)

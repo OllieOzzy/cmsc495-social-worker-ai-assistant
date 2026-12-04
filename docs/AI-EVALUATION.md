@@ -374,11 +374,11 @@ a concise developer evaluation. The original text is also retained separately.
 | [Case 4](live_test_cases/CASE_4.md) | Teacher attribution, differing practice attempts, and a tentative classroom action. | [Source](live_test_cases/case-4-raw.txt) |
 | [Case 5](live_test_cases/CASE_5.md) | Attendance barriers, practical support, specific denials, and timed next steps. | [Source](live_test_cases/case-5-raw.txt) |
 
-These are developer-reviewed examples, with AI-assisted feedback during
-development. They are separate from the ten CI cases and do not add model calls
-to the pipeline. Some examples informed prompt changes, so they are not an
-independent holdout evaluation. Their purpose is to demonstrate useful DAP
-organization and information retention, rather than diagnostic accuracy.
+These are developer-reviewed examples. They are separate from the ten CI cases
+and do not add model calls to the pipeline. Some examples informed prompt
+changes, so they are not an independent holdout evaluation. Their purpose is
+to demonstrate useful DAP organization and information retention, rather than
+diagnostic accuracy.
 
 The case labels apply to the particular checks described by the developer.
 "De-identification" in those reviews refers to observed name replacement, not
