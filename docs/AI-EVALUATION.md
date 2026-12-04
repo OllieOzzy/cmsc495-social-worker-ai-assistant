@@ -74,7 +74,7 @@ is separate from the live smoke test and covers packaged resources and app use.
 ## Run in GitHub Actions
 
 1. Open **Actions → Live Ollama Test → Run workflow**.
-2. Choose the branch or commit to evaluate.
+2. Choose the branch to evaluate.
 3. Enable **Run Ubuntu DAP quality cases with timings and review artifacts**.
 4. After all Windows, Ubuntu, and macOS smoke tests pass, the optional
    **DAP Quality and Timing Evaluation** job runs on Ubuntu.

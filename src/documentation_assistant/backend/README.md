@@ -202,6 +202,7 @@ time you start FastAPI.
 | [GET /health](http://127.0.0.1:8000/health) | Confirms the backend is responding. |
 | [GET /docs](http://127.0.0.1:8000/docs) | Interactive API documentation. |
 | [GET /openapi.json](http://127.0.0.1:8000/openapi.json) | Machine-readable API schema. |
+| `POST /documents/extract-text` | Extracts text from PNG, JPEG, or PDF bytes for review without saving a report. |
 | `POST /reports/generate` | Generates and saves an unapproved DAP draft from synthetic notes. |
 | `POST /reports/manual` | Opens a draft with blank DAP sections and optional source notes. |
 | `GET /reports` | Lists and filters saved report summaries, newest saved first. |
