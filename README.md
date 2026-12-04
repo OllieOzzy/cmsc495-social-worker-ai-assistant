@@ -3,6 +3,7 @@
 AI-powered documentation assistant for school social workers, developed as a UMGC CMSC 495 capstone project.
 
 ### Group 6
+
 - **Oliver Sung** — Lead Architect
 - **Robert Williams** — Interface Designer
 - **Mikia Robinson** — Integration Lead
@@ -14,6 +15,8 @@ AI-powered documentation assistant for school social workers, developed as a UMG
 Install Python 3.12, then download `dap_app-1.2.0-py3-none-any.whl` from the
 **Assets** section of the [GitHub release](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/releases).
 Save the wheel in a folder you want to use for the app and open a terminal in that folder.
+Installation downloads the required Python dependencies. The `dap-assistant`
+launcher starts the backend and frontend together.
 
 ### Windows PowerShell
 
@@ -77,6 +80,7 @@ handwriting limitations. This version does not require login or user accounts.
 ├── 📄 CHANGELOG.md
 ├── ⚙️ pyproject.toml
 ├── 📄 requirements.txt
+├── ⚙️ .editorconfig
 ├── ⚙️ .gitattributes
 ├── ⚙️ .gitignore
 ├── 📁 .github/
@@ -89,6 +93,9 @@ handwriting limitations. This version does not require login or user accounts.
 ├── 📁 docs/
 │   ├── 📄 LOCAL-OLLAMA-SETUP.md
 │   ├── 📄 DOCUMENT-IMPORT.md
+│   ├── 📄 AI-EVALUATION.md
+│   ├── 📁 evaluation/          # Archived live CI results and summaries
+│   ├── 📁 live_test_cases/     # Five exploratory cases, source notes, and screenshots
 │   └── 📁 templates/
 │       └── 📋 School_Social_Work_DAP_Session_Note.pdf
 ├── 📁 scripts/
@@ -148,6 +155,7 @@ handwriting limitations. This version does not require login or user accounts.
     │   ├── 🧪 test_report_pdf.py
     │   └── 🧪 test_reports_api.py
     ├── 📁 llm/
+    │   ├── 🐍 conftest.py
     │   ├── 🧪 test_dap_quality.py
     │   └── 🧪 test_live_ollama.py
     ├── 📁 packaging/
@@ -163,6 +171,9 @@ handwriting limitations. This version does not require login or user accounts.
         ├── 🧪 test_frontend_reports.py
         ├── 🧪 test_frontend_sidebar.py
         ├── 🧪 test_health_handler.py
+        ├── 🧪 test_llm_evaluation.py
+        ├── 🧪 test_ocr_image_transparency.py
+        ├── 🧪 test_ocr_worker_encoding.py
         ├── 🧪 test_ollama.py
         ├── 🧪 test_pdf_renderer.py
         ├── 🧪 test_report_handlers.py
@@ -344,6 +355,11 @@ results, and human-review instructions. The checks are targeted regression
 checks, not an overall AI accuracy score. CI evaluates `qwen3:4b`; review
 `qwen3:8b` separately when using the app's default model.
 
+The guide also links five [screenshot-based exploratory cases](docs/AI-EVALUATION.md#screenshot-based-exploratory-cases)
+with developer evaluations of DAP organization and information retention.
+These manual examples are separate from the ten CI cases. Archived runs retain
+both failures and passes so prompt and assertion changes can be reviewed.
+
 ### Run Python checks locally
 
 From the repository root, use your Python 3.12 virtual environment:
@@ -387,9 +403,15 @@ See the [changelog](CHANGELOG.md) for the changes since `1.1.0` and upgrade note
   protect the local workflow. Extracted notes must fit the 4,000-character limit.
 - **Recognition input/output fixes.** Preserve transparent-image text and return
   UTF-8 results regardless of the Windows pipe encoding.
+- **Refined DAP prompt.** Updated guidance covers personal-name replacement,
+  specific safety denials, intervention responses, and conditional or undecided
+  next steps. Generated drafts still require human review.
 - **Expanded CI checks.** Scan backend and frontend code, enforce separate 90%
   coverage thresholds, and build candidate wheels on branch pushes. Installed-wheel
   validation includes real PNG/PDF recognition on the configured OS matrix.
+- **AI evaluation evidence.** The optional live job records response times and
+  selected quality checks, with downloadable drafts and review worksheets.
+  Archived CI results and five screenshot-based cases document outcomes and limits.
 - **Existing workflows retained.** Manual drafting, AI-assisted generation,
   report review, and PDF export continue without adding user accounts.
 
