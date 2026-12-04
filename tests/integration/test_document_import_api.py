@@ -18,12 +18,14 @@ from documentation_assistant.backend.schemas.documents import ExtractedDocument
 
 @pytest.fixture
 def api(monkeypatch, tmp_path):
+    """Start the API with temporary SQLite storage for each extraction test."""
     monkeypatch.setenv("DAP_DB_PATH", str(tmp_path / "documents.db"))
     with TestClient(create_app()) as client:
         yield client
 
 
 def test_upload_returns_review_text_without_saving_a_report(api, monkeypatch):
+    """Return an uncached preview while keeping report storage empty."""
     extract = Mock(return_value=ExtractedDocument(text="Review this text.", pages=1))
     monkeypatch.setattr(documents, "extract_document", extract)
     response = api.post("/documents/extract-text", content=b"%PDF-bytes")
@@ -38,6 +40,7 @@ def test_upload_returns_review_text_without_saving_a_report(api, monkeypatch):
 
 
 def test_chunked_upload_limit_does_not_run_ocr(api, monkeypatch):
+    """Reject a streamed body as soon as its accumulated bytes exceed the limit."""
     extract = Mock()
     monkeypatch.setattr(documents, "extract_document", extract)
     monkeypatch.setattr(documents, "MAX_UPLOAD_BYTES", 8)
@@ -48,6 +51,7 @@ def test_chunked_upload_limit_does_not_run_ocr(api, monkeypatch):
 
 
 def test_busy_worker_returns_retry_and_failed_worker_releases_slot(api, monkeypatch):
+    """Signal a busy worker and allow another extraction after a worker failure."""
     lock = api.app.state.ocr_lock
     lock.acquire()
     response = api.post("/documents/extract-text", content=b"%PDF-bytes")
@@ -68,7 +72,7 @@ def test_busy_worker_returns_retry_and_failed_worker_releases_slot(api, monkeypa
 
 
 def make_pdf(pages=2):
-    """Generate a synthetic PDF whose rendered pages are recognized in sequence."""
+    """Build a multi-page PDF for parsing and mocked-recognition checks."""
     output = BytesIO()
     canvas = Canvas(output)
     for index in range(pages):
@@ -79,6 +83,7 @@ def make_pdf(pages=2):
 
 
 def test_pdf_pages_keep_order_and_warn_on_blank_pages(monkeypatch):
+    """Render every page and retain blank-page warnings with mocked recognition."""
     recognize = Mock(side_effect=["First page.", ""])
     monkeypatch.setattr(worker, "_recognize", recognize)
     result = worker.extract_pages(make_pdf())
@@ -89,6 +94,7 @@ def test_pdf_pages_keep_order_and_warn_on_blank_pages(monkeypatch):
 
 
 def test_long_and_encrypted_pdfs_rejected_before_recognition(monkeypatch):
+    """Reject unsupported PDFs before invoking the recognition engine."""
     recognize = Mock()
     monkeypatch.setattr(worker, "_recognize", recognize)
     with pytest.raises(ValueError, match="page limit"):

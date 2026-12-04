@@ -20,6 +20,7 @@ class DocumentError(ValueError):
     """Carry a safe public message and HTTP status without document contents."""
 
     def __init__(self, message: str, status_code: int = 422):
+        """Attach a public error message and its HTTP response status."""
         super().__init__(message)
         self.status_code = status_code
 

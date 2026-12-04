@@ -108,6 +108,7 @@ def test_quality_attempt_records_request_time_and_result(
     request = SimpleNamespace(node=SimpleNamespace(callspec=SimpleNamespace(id="test")))
 
     def run_case():
+        """Capture the outcome of one request using the controlled response."""
         quality.test_dap_prompt_with_live_ollama(
             monkeypatch,
             tmp_path,
@@ -200,6 +201,7 @@ def test_quality_checks_distinguish_quotation_and_undecided_plans(
     records = []
 
     def run_case():
+        """Apply the live case's content checks to the simulated draft."""
         quality.test_dap_prompt_with_live_ollama(
             monkeypatch,
             tmp_path,

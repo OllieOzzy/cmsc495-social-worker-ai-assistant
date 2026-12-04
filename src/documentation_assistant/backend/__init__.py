@@ -1,1 +1,1 @@
-"""FastAPI backend for creating, reviewing, and exporting DAP reports."""
+"""FastAPI backend for DAP reports and local document extraction."""

@@ -31,6 +31,7 @@ def test_image_normalization_preserves_ink_and_white_background(monkeypatch, mod
     image.save(data, format="PNG")
 
     def recognize(normalized):
+        """Check the pixels passed to the mocked recognition boundary."""
         assert normalized.mode == "RGB"
         assert normalized.getpixel((0, 0)) == (255, 255, 255)
         assert normalized.getpixel((1, 1)) == (0, 0, 0)

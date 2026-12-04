@@ -1,7 +1,8 @@
 """Drive import review and insertion with real Streamlit, FastAPI, and SQLite.
 
-AppTest has no browser file chooser; replace only that upload boundary and OCR
-inference. Form submission, HTTP transport, insertion, and report saving are real.
+AppTest substitutes the browser file chooser and OCR inference. Frontend HTTP
+calls use an in-process TestClient; form submission, insertion, and report
+saving exercise the application code without a separate server process.
 """
 
 from pathlib import Path
@@ -32,6 +33,7 @@ def importer(backend_for_ui, monkeypatch):
     """Bridge raw-byte uploads to the backend; keep all report storage real."""
 
     def request(method, url, **kwargs):
+        """Route frontend requests through the temporary FastAPI test client."""
         kwargs.pop("timeout", None)
         response = backend_for_ui.request(method, httpx.URL(url).path, **kwargs)
         return httpx.Response(
@@ -53,7 +55,7 @@ def importer(backend_for_ui, monkeypatch):
     monkeypatch.setattr(documents, "extract_document", recognize)
 
     def upload(label, *, key, **kwargs):
-        """Supply the same object Streamlit receives after browser upload."""
+        """Provide upload size and bytes through the uploader's session-state key."""
         document_import.st.session_state[key] = SimpleNamespace(
             size=9, getvalue=lambda: b"%PDF-data"
         )
@@ -72,6 +74,7 @@ def importer(backend_for_ui, monkeypatch):
 def test_reviewed_import_preserves_details_and_saves_only_on_manual_action(
     backend_for_ui, importer, mode, expected
 ):
+    """Keep pending details through review and persist text only on explicit save."""
     app = AppTest.from_file(str(APP_PATH), default_timeout=15).run()
     app.text_area(key="notes_new_report_0").set_value("Existing notes")
     next(field for field in app.text_input if field.label == "Student name").set_value(
@@ -106,6 +109,7 @@ def test_reviewed_import_preserves_details_and_saves_only_on_manual_action(
 def test_oversized_combined_notes_are_preserved_for_correction(
     backend_for_ui, importer
 ):
+    """Keep existing notes editable when appending would exceed their limit."""
     app = AppTest.from_file(str(APP_PATH), default_timeout=15).run()
     app.text_area(key="notes_new_report_0").set_value("a" * 3990)
     click(app, "Import document")

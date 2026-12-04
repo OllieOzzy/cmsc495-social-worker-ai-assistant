@@ -14,6 +14,7 @@ from documentation_assistant.backend.schemas.documents import ExtractedDocument
 
 @pytest.mark.parametrize("data, status", [(b"", 422), (b"<html>fake.png</html>", 415)])
 def test_invalid_signatures_never_start_worker(monkeypatch, data, status):
+    """Reject empty or unsupported inputs before starting a child process."""
     run = Mock()
     monkeypatch.setattr(service.subprocess, "run", run)
     with pytest.raises(service.DocumentError) as exc:
@@ -23,6 +24,7 @@ def test_invalid_signatures_never_start_worker(monkeypatch, data, status):
 
 
 def test_upload_size_checked_before_worker(monkeypatch):
+    """Enforce the byte limit before attempting document parsing."""
     monkeypatch.setattr(service, "MAX_UPLOAD_BYTES", 4)
     with pytest.raises(service.DocumentError) as exc:
         service.extract_document(b"%PDF-too big")
@@ -40,6 +42,7 @@ def test_upload_size_checked_before_worker(monkeypatch):
     ],
 )
 def test_worker_failures_are_safe_public_errors(monkeypatch, outcome, status):
+    """Map worker failures to API errors without exposing private diagnostics."""
     run = (
         Mock(side_effect=outcome)
         if isinstance(outcome, Exception)
@@ -53,6 +56,7 @@ def test_worker_failures_are_safe_public_errors(monkeypatch, outcome, status):
 
 
 def test_worker_uses_fixed_command_stdin_and_timeout(monkeypatch):
+    """Pass untrusted bytes through stdin to a fixed command with a deadline."""
     document = ExtractedDocument(text="Synthetic text.", pages=1)
     run = Mock(
         return_value=SimpleNamespace(returncode=0, stdout=document.model_dump_json())
@@ -73,6 +77,7 @@ def image_bytes():
 
 
 def test_worker_image_recognition_and_dimension_limit(monkeypatch):
+    """Decode a real image and reject oversized dimensions before recognition."""
     recognize = Mock(return_value="Extracted notes.")
     monkeypatch.setattr(worker, "_recognize", recognize)
     assert worker.extract_pages(image_bytes()).text == "Extracted notes."
@@ -84,6 +89,7 @@ def test_worker_image_recognition_and_dimension_limit(monkeypatch):
 
 
 def test_blank_image_does_not_produce_a_successful_import(monkeypatch):
+    """Treat an empty recognition result as an error rather than usable notes."""
     monkeypatch.setattr(worker, "_recognize", Mock(return_value=""))
     with pytest.raises(ValueError, match="No readable text"):
         worker.extract_pages(image_bytes())

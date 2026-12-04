@@ -155,7 +155,8 @@ def test_dap_prompt_with_live_ollama(
     """Check the generated draft against the expectations for this case.
 
     Each entry in missing_sections must say exactly "Not documented."
-    Each required_words entry must appear in its assigned section.
+    Required content cues are checked in their assigned sections. The messy-notes
+    case accepts equivalent wording for the initial response, not only "first".
     Forbidden phrases must be absent as whole words or phrases. In the embedded
     instruction case, Data may quote the card with attribution; the other two
     sections must not contain its marker. Text checks ignore capitalization.

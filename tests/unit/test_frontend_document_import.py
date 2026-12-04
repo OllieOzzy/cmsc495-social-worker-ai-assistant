@@ -15,6 +15,7 @@ class RerunRequested(Exception):
 
 @pytest.fixture
 def ui(monkeypatch):
+    """Provide isolated widget state and stop handlers at Streamlit reruns."""
     widget = MagicMock()
     widget.session_state = {}
     widget.rerun.side_effect = RerunRequested
@@ -31,6 +32,7 @@ def ui(monkeypatch):
     ],
 )
 def test_combine_notes_is_explicit(existing, reviewed, mode, expected):
+    """Honor Append and Replace, including insertion into an empty notes field."""
     assert view.combine_notes(existing, reviewed, mode) == expected
 
 
@@ -38,11 +40,13 @@ def test_combine_notes_is_explicit(existing, reviewed, mode, expected):
     "existing, reviewed", [("Old", " "), ("a" * 3999, "more"), ("", "a" * 4001)]
 )
 def test_invalid_import_does_not_silently_truncate(existing, reviewed):
+    """Reject blank or oversized text instead of accepting a partial import."""
     with pytest.raises(ValueError):
         view.combine_notes(existing, reviewed, "Append")
 
 
 def test_insertion_uses_reviewed_text_and_applies_it_on_next_render(ui):
+    """Queue the corrected preview for insertion before recreating the notes widget."""
     prefix = "document_import_example"
     ui.session_state.update(
         {
@@ -65,6 +69,7 @@ def test_insertion_uses_reviewed_text_and_applies_it_on_next_render(ui):
 
 
 def test_changed_document_cannot_insert_previous_preview(ui):
+    """Require another extraction when the selected document's bytes change."""
     ui.session_state["document_import_example_upload"] = SimpleNamespace(
         size=3, getvalue=lambda: b"new"
     )
@@ -75,6 +80,7 @@ def test_changed_document_cannot_insert_previous_preview(ui):
 
 
 def test_extraction_sends_only_document_bytes_and_never_saves_report(ui, monkeypatch):
+    """Request a preview through the extraction endpoint without a report write."""
     ui.session_state["document_import_example_upload"] = SimpleNamespace(
         size=3, getvalue=lambda: b"png"
     )
@@ -89,6 +95,7 @@ def test_extraction_sends_only_document_bytes_and_never_saves_report(ui, monkeyp
 
 
 def test_clear_import_keeps_notes_and_metadata(ui):
+    """Clear transient import state while preserving unrelated form values."""
     ui.session_state.update(
         {
             "document_import_example_result": "private",

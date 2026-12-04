@@ -33,7 +33,7 @@ async def lifespan(application: FastAPI):
 
 
 def create_app() -> FastAPI:
-    """Create a FastAPI instance with health and report routes.
+    """Create a FastAPI instance with health, report, and document-import routes.
 
     Read DAP_DB_PATH during app creation so callers can configure the database
     location. The lifespan initializes SQLite before requests are accepted.

@@ -25,6 +25,7 @@ def api_mocks(monkeypatch):
 
 
 def test_document_upload_sends_raw_bytes_without_json(api_mocks):
+    """Send uploaded bytes as the body so JSON encoding cannot alter the input."""
     request, _ = api_mocks
     request.return_value = httpx.Response(
         200,
