@@ -3,9 +3,13 @@
 AI-powered documentation assistant for school social workers, developed as a UMGC CMSC 495 capstone project.
 
 ### Group 6
+
 - **Oliver Sung** — Lead Architect
 - **Robert Williams** — Interface Designer
 - **Mikia Robinson** — Integration Lead
+
+See [Team Contributions](CONTRIBUTIONS.md) for each member's responsibilities
+and shared testing work.
 
 ## Quick Start
 
@@ -14,6 +18,8 @@ AI-powered documentation assistant for school social workers, developed as a UMG
 Install Python 3.12, then download `dap_app-1.2.0-py3-none-any.whl` from the
 **Assets** section of the [GitHub release](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/releases).
 Save the wheel in a folder you want to use for the app and open a terminal in that folder.
+Installation downloads the required Python dependencies. The `dap-assistant`
+launcher starts the backend and frontend together.
 
 ### Windows PowerShell
 
@@ -75,8 +81,10 @@ handwriting limitations. This version does not require login or user accounts.
 📁 cmsc495-social-worker-ai-assistant/
 ├── 📄 README.md
 ├── 📄 CHANGELOG.md
+├── 📄 CONTRIBUTIONS.md
 ├── ⚙️ pyproject.toml
 ├── 📄 requirements.txt
+├── ⚙️ .editorconfig
 ├── ⚙️ .gitattributes
 ├── ⚙️ .gitignore
 ├── 📁 .github/
@@ -89,6 +97,9 @@ handwriting limitations. This version does not require login or user accounts.
 ├── 📁 docs/
 │   ├── 📄 LOCAL-OLLAMA-SETUP.md
 │   ├── 📄 DOCUMENT-IMPORT.md
+│   ├── 📄 AI-EVALUATION.md
+│   ├── 📁 evaluation/          # Archived live CI results and summaries
+│   ├── 📁 live_test_cases/     # Five exploratory cases, source notes, and screenshots
 │   └── 📁 templates/
 │       └── 📋 School_Social_Work_DAP_Session_Note.pdf
 ├── 📁 scripts/
@@ -148,6 +159,7 @@ handwriting limitations. This version does not require login or user accounts.
     │   ├── 🧪 test_report_pdf.py
     │   └── 🧪 test_reports_api.py
     ├── 📁 llm/
+    │   ├── 🐍 conftest.py
     │   ├── 🧪 test_dap_quality.py
     │   └── 🧪 test_live_ollama.py
     ├── 📁 packaging/
@@ -163,6 +175,9 @@ handwriting limitations. This version does not require login or user accounts.
         ├── 🧪 test_frontend_reports.py
         ├── 🧪 test_frontend_sidebar.py
         ├── 🧪 test_health_handler.py
+        ├── 🧪 test_llm_evaluation.py
+        ├── 🧪 test_ocr_image_transparency.py
+        ├── 🧪 test_ocr_worker_encoding.py
         ├── 🧪 test_ollama.py
         ├── 🧪 test_pdf_renderer.py
         ├── 🧪 test_report_handlers.py
@@ -316,7 +331,8 @@ flowchart TD
     Ubuntu --> Passed["All smoke tests pass"]
     Windows --> Passed
     Mac --> Passed
-    Passed -->|"If quality tests are selected"| Quality["Ubuntu DAP quality tests"]
+    Passed -->|"If quality tests are selected"| Quality["Ubuntu DAP quality checks and request timings"]
+    Quality --> Evidence["Summary and downloadable drafts, timings, and review checklist"]
 
     classDef trigger fill:#F1F5F9,stroke:#64748B,color:#0F172A,stroke-width:2px
     classDef smoke fill:#CCFBF1,stroke:#0F766E,color:#134E4A,stroke-width:2px
@@ -324,7 +340,7 @@ flowchart TD
 
     class Start trigger
     class Ubuntu,Windows,Mac,Passed smoke
-    class Quality quality
+    class Quality,Evidence quality
 ```
 
 To check actual model output, go to **Actions → Live Ollama Test → Run workflow**.
@@ -332,44 +348,21 @@ The [live workflow](.github/workflows/live-ollama.yml) is started manually and
 runs Ollama with `qwen3:4b`. It has two kinds of tests: smoke tests for basic
 compatibility and optional quality tests for generated report content.
 
-#### Smoke tests on Ubuntu, Windows, and macOS
+The three platform smoke jobs verify real generation, saving, and retrieval.
+When selected, the Ubuntu quality job follows after all three pass and records
+per-case response times alongside the ten content checks. Available quality
+results are uploaded even when an assertion fails.
 
-The workflow starts three independent jobs in parallel, one for each operating
-system. Each job uses the [shared setup action](.github/actions/setup-live-ollama/action.yml)
-to install Python dependencies, restore cached Ollama and model files when
-available, and download missing files. New Ollama downloads are checked against
-a SHA-256 checksum. The action starts a real Ollama server on the runner and
-preloads the model before running the test.
+See the [AI evaluation guide](docs/AI-EVALUATION.md) for the smoke-test procedure,
+case-by-case criteria, supporting test groups, timing methodology, archived
+results, and human-review instructions. The checks are targeted regression
+checks, not an overall AI accuracy score. CI evaluates `qwen3:4b`; review
+`qwen3:8b` separately when using the app's default model.
 
-The [smoke test](tests/llm/test_live_ollama.py) then checks the following workflow:
-
-1. Create a temporary SQLite database and a FastAPI app instance using the real
-   backend code. FastAPI's test client calls the app inside the test process;
-   no separate backend web server is needed.
-2. Send synthetic session notes to `/reports/generate`. The backend calls the
-   real Ollama server using the app's 240-second request timeout.
-3. Check that the request succeeds and returns an unapproved draft with nonempty
-   Data, Assessment, and Plan sections. For these notes, the Plan must say
-   `Not documented.` because no follow-up plan was provided.
-4. Create a new app instance using the same temporary database and retrieve the
-   report by its ID. Check that the notes and generated sections were saved
-   correctly, the status is still `draft`, and no approval timestamp is set.
-
-Running this same test on all three systems helps catch differences in setup,
-paths, startup commands, and backend integration. It verifies more than whether
-Ollama starts: the app must generate, save, and retrieve a draft successfully.
-Each job has its own temporary environment and database; it does not use your
-local reports or deploy a permanent service. The test does not exercise the
-Streamlit interface or fully evaluate report quality.
-
-#### Optional DAP quality tests
-
-Select **Run the Ubuntu DAP quality cases after all smoke tests pass** when
-starting the workflow to check generated sections against synthetic notes and
-print the drafts for review. This separate job runs only on Ubuntu, after all
-three smoke tests pass, and uses the same setup action to prepare Ollama. Its
-purpose is to examine report content in more detail, while the smoke tests
-check the basic backend workflow across the supported operating systems.
+The guide also links five [screenshot-based exploratory cases](docs/AI-EVALUATION.md#screenshot-based-exploratory-cases)
+with developer evaluations of DAP organization and information retention.
+These manual examples are separate from the ten CI cases. Archived runs retain
+both failures and passes so prompt and assertion changes can be reviewed.
 
 ### Run Python checks locally
 
@@ -414,9 +407,15 @@ See the [changelog](CHANGELOG.md) for the changes since `1.1.0` and upgrade note
   protect the local workflow. Extracted notes must fit the 4,000-character limit.
 - **Recognition input/output fixes.** Preserve transparent-image text and return
   UTF-8 results regardless of the Windows pipe encoding.
+- **Refined DAP prompt.** Updated guidance covers personal-name replacement,
+  specific safety denials, intervention responses, and conditional or undecided
+  next steps. Generated drafts still require human review.
 - **Expanded CI checks.** Scan backend and frontend code, enforce separate 90%
   coverage thresholds, and build candidate wheels on branch pushes. Installed-wheel
   validation includes real PNG/PDF recognition on the configured OS matrix.
+- **AI evaluation evidence.** The optional live job records response times and
+  selected quality checks, with downloadable drafts and review worksheets.
+  Archived CI results and five screenshot-based cases document outcomes and limits.
 - **Existing workflows retained.** Manual drafting, AI-assisted generation,
   report review, and PDF export continue without adding user accounts.
 

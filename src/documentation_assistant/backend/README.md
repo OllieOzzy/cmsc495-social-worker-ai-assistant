@@ -202,6 +202,7 @@ time you start FastAPI.
 | [GET /health](http://127.0.0.1:8000/health) | Confirms the backend is responding. |
 | [GET /docs](http://127.0.0.1:8000/docs) | Interactive API documentation. |
 | [GET /openapi.json](http://127.0.0.1:8000/openapi.json) | Machine-readable API schema. |
+| `POST /documents/extract-text` | Extracts text from PNG, JPEG, or PDF bytes for review without saving a report. |
 | `POST /reports/generate` | Generates and saves an unapproved DAP draft from synthetic notes. |
 | `POST /reports/manual` | Opens a draft with blank DAP sections and optional source notes. |
 | `GET /reports` | Lists and filters saved report summaries, newest saved first. |
@@ -422,3 +423,9 @@ Remove-Item Env:RUN_LIVE_OLLAMA
 ```bash
 RUN_LIVE_OLLAMA=1 python -m pytest tests/llm -v -s
 ```
+
+The quality suite records per-case request times and saves drafts and review
+evidence under `build/ollama-evaluation/`. Timing is informational; quality
+assertions and request failures remain blocking. These tests do not establish
+overall model accuracy. See the [AI evaluation guide](../../../docs/AI-EVALUATION.md)
+for the ten cases, downloadable CI results, and human-review steps.

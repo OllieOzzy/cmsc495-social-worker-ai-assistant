@@ -9,6 +9,11 @@ without login or user accounts.
 
 ### Added
 
+- Live Ollama quality evaluation now covers ten synthetic cases, including
+  negation, tentative referrals, and instructions embedded in notes. The optional
+  CI job records request timings and uploads drafts, environment/model details,
+  test outcomes, and a human-review checklist. Timing is informational;
+  automated quality checks do not establish overall AI accuracy.
 - PNG, JPEG, and PDF text extraction through a dedicated backend OCR worker,
   using RapidOCR and bundled models without Ollama or a separate OCR executable.
 - A frontend upload panel with file browsing and drag-and-drop, editable text
@@ -25,6 +30,11 @@ without login or user accounts.
 
 ### Changed
 
+- Clarified the DAP prompt's handling of scoped denials, instructions embedded
+  in notes, and proposed next steps that remain undecided. Assessment wording
+  emphasizes documented progress and professional observations in school sessions.
+  Additional guidance limits unsupported motivation judgments, reduces repeated
+  future actions in Data, and preserves each planned action's timing and certainty.
 - Bandit scans frontend and backend code. Coverage combines both test suites
   and requires at least 90% independently for frontend and backend.
 - Branch pushes build a candidate wheel after checks pass. Cross-platform

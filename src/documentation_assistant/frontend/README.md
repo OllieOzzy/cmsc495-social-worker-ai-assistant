@@ -180,6 +180,7 @@ Use the creation command that matches your setup:
 - If you still need Python 3.12, install the Python Install Manager, open a
   new PowerShell window, and run `py install 3.12`. Then run
   `py -3.12 -m venv .venv`. [Python Install Manager guide](https://docs.python.org/3/using/windows.html#python-install-manager)
+
 Activate the environment with `.\.venv\Scripts\Activate.ps1`. If that
 script is missing or PowerShell blocks it, use `.\.venv\Scripts\python.exe`
 in place of `python` in the commands below.

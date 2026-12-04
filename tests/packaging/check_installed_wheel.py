@@ -3,6 +3,7 @@
 CI runs this script directly with Python's -I option after installing the wheel
 in a fresh environment. It is not a pytest test: it starts real server processes
 and uses AppTest on the installed frontend, without requiring Ollama.
+Ports 8000 and 8501 must be free; check them before contacting any server.
 """
 
 import os
@@ -20,6 +21,8 @@ import httpx
 from PIL import Image, ImageDraw, ImageFont
 from pypdf import PdfReader
 from streamlit.testing.v1 import AppTest
+
+from documentation_assistant.launcher import _check_ports
 
 _BACKEND_URL = "http://127.0.0.1:8000"
 _FRONTEND_HEALTH_URL = "http://127.0.0.1:8501/_stcore/health"
@@ -120,6 +123,8 @@ def stop_launcher(process: subprocess.Popen) -> None:
 
 def main() -> None:
     """Start the installed command from a temporary directory with a fresh database."""
+    # Reject occupied ports before a health check can reach another running app.
+    _check_ports()
     windows = os.name == "nt"
     command = Path(sys.executable).with_name(
         "dap-assistant.exe" if windows else "dap-assistant"
