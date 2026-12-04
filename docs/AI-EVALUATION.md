@@ -360,6 +360,40 @@ refinement alone established accuracy or production readiness.
 
 ## Human review
 
+### Screenshot-based exploratory cases
+
+Five additional synthetic scenarios were exercised manually through the frontend.
+Each case pairs screenshots of the entered notes and generated DAP sections with
+a concise developer evaluation. The original text is also retained separately.
+
+| Case | Scenario and review focus | Original notes |
+| --- | --- | --- |
+| [Case 1](live_test_cases/CASE_1.md) | Test-related distress, a parent's report, partial relief, and study preparation. | [Source](live_test_cases/case-1-raw.txt) |
+| [Case 2](live_test_cases/CASE_2.md) | Grief-support information, no documented intervention response, and a decision dependent on transportation. | [Source](live_test_cases/case-2-raw.txt) |
+| [Case 3](live_test_cases/CASE_3.md) | Work/study scheduling, changing engagement, and a proposed conversation with a manager. | [Source](live_test_cases/case-3-raw.txt) |
+| [Case 4](live_test_cases/CASE_4.md) | Teacher attribution, differing practice attempts, and a tentative classroom action. | [Source](live_test_cases/case-4-raw.txt) |
+| [Case 5](live_test_cases/CASE_5.md) | Attendance barriers, practical support, specific denials, and timed next steps. | [Source](live_test_cases/case-5-raw.txt) |
+
+These are developer-reviewed examples, with AI-assisted feedback during
+development. They are separate from the ten CI cases and do not add model calls
+to the pipeline. Some examples informed prompt changes, so they are not an
+independent holdout evaluation. Their purpose is to demonstrate useful DAP
+organization and information retention, rather than diagnostic accuracy.
+
+The case labels apply to the particular checks described by the developer.
+"De-identification" in those reviews refers to observed name replacement, not
+certification that all identifying information was removed. Minor repetition
+between sections can be acceptable; a Pass label does not establish that every
+detail is complete or every statement is supported. The limitations discussed
+in the development history still apply.
+
+The screenshots do not capture model tags, prompt hashes, application commits,
+or generation durations. Do not assume their environment or performance matches
+a CI run. The scenario date is not a verified execution timestamp. Retain those
+details separately when available.
+
+### Completing the quality-case review worksheet
+
 For each row in `results.csv`, compare the draft with its source notes. Complete
 the blank grounding, completeness, DAP placement, uncertainty, and comments
 columns with **Pass**, **Partial**, or **Fail**, explaining any partial/failing result.
