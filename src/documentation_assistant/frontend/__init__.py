@@ -1,1 +1,1 @@
-"""Local Streamlit sample for the DAP documentation assistant."""
+"""Streamlit frontend for the DAP documentation assistant."""

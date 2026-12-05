@@ -3,11 +3,13 @@
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
+from threading import Lock
 
 import httpx
 from fastapi import FastAPI
 
 from documentation_assistant import OLLAMA_REQUEST_TIMEOUT_SECONDS
+from documentation_assistant.backend.api.documents import router as documents_router
 from documentation_assistant.backend.api.health import router as health_router
 from documentation_assistant.backend.api.reports import router as reports_router
 from documentation_assistant.backend.db.connection import initialize_database
@@ -31,7 +33,7 @@ async def lifespan(application: FastAPI):
 
 
 def create_app() -> FastAPI:
-    """Create a FastAPI instance with health and report routes.
+    """Create a FastAPI instance with health, report, and document-import routes.
 
     Read DAP_DB_PATH during app creation so callers can configure the database
     location. The lifespan initializes SQLite before requests are accepted.
@@ -42,7 +44,7 @@ def create_app() -> FastAPI:
             "The API supports creating, reviewing, and approving DAP session notes "
             "for school social work."
         ),
-        version="1.1.0",
+        version="1.2.0",
         lifespan=lifespan,
     )
     # Resolve relative database paths against the process working directory.
@@ -50,6 +52,8 @@ def create_app() -> FastAPI:
         os.getenv("DAP_DB_PATH", "data/dap.db")
     ).resolve()
     application.include_router(health_router)
+    application.state.ocr_lock = Lock()
+    application.include_router(documents_router)
     application.include_router(reports_router)
     return application
 

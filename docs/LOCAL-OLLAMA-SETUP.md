@@ -286,6 +286,10 @@ notes to `POST /reports/generate` through Swagger. To run automated live
 tests, keep Ollama running with the configured model installed and follow
 the [backend test instructions](../src/documentation_assistant/backend/README.md#tests).
 
+The optional live quality suite also saves drafts, per-case response times,
+model/environment details, and a human-review checklist. See the
+[AI evaluation guide](AI-EVALUATION.md) for local commands and CI artifacts.
+
 ## References
 
 - [Ollama Windows setup](https://docs.ollama.com/windows)

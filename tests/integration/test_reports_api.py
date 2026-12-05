@@ -945,7 +945,7 @@ def test_service_basis_can_be_changed_and_cleared(app, mock_ollama):
 
 
 def test_session_and_reporting_fields_round_trip(app, mock_ollama):
-    """Save the full set of new fields and recalculate duration after editing."""
+    """Save optional session/reporting fields and recalculate edited duration."""
     sections = dict.fromkeys(("data", "assessment", "plan"), "Not documented.")
 
     def reply(request):

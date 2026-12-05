@@ -1,1 +1,1 @@
-"""Pydantic models for DAP report requests and responses."""
+"""Pydantic request and response models for DAP reports and document extraction."""

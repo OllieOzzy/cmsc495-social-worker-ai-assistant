@@ -58,6 +58,10 @@ def ui(monkeypatch):
     )
     monkeypatch.setattr(reports, "report_download", Mock())
     monkeypatch.setattr(reports, "color_expander", Mock())
+    monkeypatch.setattr(reports, "clear_document_import", Mock())
+    monkeypatch.setattr(reports, "apply_pending_import", Mock())
+    monkeypatch.setattr(reports, "render_document_import", Mock(return_value=None))
+    monkeypatch.setattr(reports, "handle_document_import", Mock(return_value=False))
     return streamlit
 
 
@@ -129,7 +133,7 @@ def test_unsubmitted_new_report_makes_no_request(ui, api_request):
 
 @pytest.mark.parametrize("notes", ["", " \n\t"])
 def test_ai_generation_requires_nonblank_notes(ui, api_request, notes):
-    """Reject empty AI input before making an API api_request."""
+    """Reject empty AI input before making an API request."""
     ui.text_area.side_effect = None
     ui.text_area.return_value = notes
     select_action(ui, "AI-assisted draft")
@@ -157,7 +161,7 @@ def test_manual_creation_allows_empty_notes(ui, api_request, report):
 
 
 def test_generation_keeps_saved_id_when_followup_fetch_fails(ui, api_request):
-    """Recover a generated draft without issuing a second generation api_request."""
+    """Recover a generated draft without issuing a second generation request."""
     ui.text_area.side_effect = None
     ui.text_area.return_value = "Synthetic notes."
     select_action(ui, "AI-assisted draft")

@@ -70,6 +70,10 @@ runs:
           'quality' { $pytestArgs = @('tests/llm/test_dap_quality.py', '-v', '-s') }
           default { throw "Unknown live Ollama test suite: $env:TEST_SUITE" }
         }
+        if ($env:TEST_SUITE -eq 'quality') {
+          $env:DAP_EVALUATION_DIR = 'build/ollama-evaluation'
+          $pytestArgs += @('--junitxml=build/ollama-evaluation/pytest-results.xml')
+        }
         $executable = switch ($env:RUNNER_OS) {
           'Linux' { 'ollama/bin/ollama' }
           'Windows' { 'ollama/ollama.exe' }
@@ -118,7 +122,7 @@ runs:
             keep_alive = '10m'
             options = @{ num_ctx = 8192 }
           } | ConvertTo-Json -Depth 4 -Compress
-          # PowerShell applies the connection timeout while awaiting the preload response.
+          # Set both timeouts to allow model loading before the tests start.
           Invoke-RestMethod "$ollamaUrl/api/chat" -NoProxy -Method Post -ContentType 'application/json' `
             -Body $preload -ConnectionTimeoutSeconds 120 -OperationTimeoutSeconds 120 | Out-Null
 

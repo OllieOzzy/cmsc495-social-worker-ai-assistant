@@ -24,6 +24,24 @@ def api_mocks(monkeypatch):
     return request, error
 
 
+def test_document_upload_sends_raw_bytes_without_json(api_mocks):
+    """Send uploaded bytes as the body so JSON encoding cannot alter the input."""
+    request, _ = api_mocks
+    request.return_value = httpx.Response(
+        200,
+        json={"text": "Reviewed text", "pages": 1, "warnings": []},
+        request=httpx.Request("POST", "http://test/documents/extract-text"),
+    )
+    assert (
+        api_client.request_api("POST", "/documents/extract-text", content=b"png")[
+            "pages"
+        ]
+        == 1
+    )
+    assert request.call_args.kwargs["content"] == b"png"
+    assert "json" not in request.call_args.kwargs
+
+
 @pytest.mark.parametrize("status", [409, 422, 502, 503, 504])
 @pytest.mark.parametrize(
     "body",

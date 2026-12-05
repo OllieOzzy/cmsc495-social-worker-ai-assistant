@@ -1,8 +1,9 @@
-"""Verify the launcher and handwritten report workflow from an installed wheel.
+"""Verify installed app startup, document extraction, report editing, and PDF export.
 
 CI runs this script directly with Python's -I option after installing the wheel
 in a fresh environment. It is not a pytest test: it starts real server processes
 and uses AppTest on the installed frontend, without requiring Ollama.
+Ports 8000 and 8501 must be free; check them before contacting any server.
 """
 
 import os
@@ -17,13 +18,41 @@ from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 
 import httpx
+from PIL import Image, ImageDraw, ImageFont
 from pypdf import PdfReader
 from streamlit.testing.v1 import AppTest
+
+from documentation_assistant.launcher import _check_ports
 
 _BACKEND_URL = "http://127.0.0.1:8000"
 _FRONTEND_HEALTH_URL = "http://127.0.0.1:8501/_stcore/health"
 _NOTES = "Synthetic session notes for the wheel check."
 _DATA = "The student practiced asking for help."
+
+
+def check_document_extraction(client: httpx.Client) -> None:
+    """Recognize synthetic image and PDF uploads using installed bundled models."""
+    image = Image.new("RGB", (1100, 180), "white")
+    ImageDraw.Draw(image).text(
+        (30, 50),
+        "Synthetic session notes for document import.",
+        font=ImageFont.load_default(size=30),
+        fill="black",
+    )
+    for kind in ("PNG", "PDF"):
+        content = BytesIO()
+        image.save(content, format=kind)
+        response = client.post(
+            f"{_BACKEND_URL}/documents/extract-text",
+            content=content.getvalue(),
+            timeout=135,
+        )
+        assert response.status_code == 200, response.text
+        assert response.headers["cache-control"] == "no-store"
+        assert "Synthetic session notes" in response.json()["text"]
+        assert response.json()["pages"] == 1
+    # Extraction must not create a report before the user reviews and saves it.
+    assert client.get(f"{_BACKEND_URL}/reports").json() == []
 
 
 def wait_for_servers(process: subprocess.Popen, client: httpx.Client) -> None:
@@ -94,6 +123,8 @@ def stop_launcher(process: subprocess.Popen) -> None:
 
 def main() -> None:
     """Start the installed command from a temporary directory with a fresh database."""
+    # Reject occupied ports before a health check can reach another running app.
+    _check_ports()
     windows = os.name == "nt"
     command = Path(sys.executable).with_name(
         "dap-assistant.exe" if windows else "dap-assistant"
@@ -123,11 +154,12 @@ def main() -> None:
         try:
             with httpx.Client(timeout=5, trust_env=False) as client:
                 wait_for_servers(process, client)
+                check_document_extraction(client)
                 check_handwritten_report(client)
         finally:
             stop_launcher(process)
     print(
-        "Installed dap-assistant started both servers, saved a draft, and exported a PDF."
+        "Installed dap-assistant extracted PNG/PDF text, saved a draft, and exported a PDF."
     )
 
 

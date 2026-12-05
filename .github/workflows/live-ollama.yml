@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       run_quality_tests:
-        description: Run the Ubuntu DAP quality cases after all smoke tests pass
+        description: Run Ubuntu DAP quality cases with timings and review artifacts
         type: boolean
         default: false
 
@@ -36,11 +36,11 @@ jobs:
           suite: smoke
 
   dap-quality-tests:
-    name: DAP Quality Tests
+    name: DAP Quality and Timing Evaluation
     needs: smoke-test
     if: ${{ inputs.run_quality_tests }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v7
@@ -50,3 +50,12 @@ jobs:
         uses: ./.github/actions/setup-live-ollama
         with:
           suite: quality
+      # Keep failed drafts and measurements available when assertions fail.
+      - name: Upload DAP evaluation evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: dap-evaluation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/ollama-evaluation/
+          if-no-files-found: warn
+          retention-days: 30
