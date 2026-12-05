@@ -13,7 +13,7 @@ and shared testing work.
 
 ## Quick Start
 
-[Watch the earlier 1.1.0 demo (does not show OCR)](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/releases/download/1.1.0/demo110.mp4)
+[Watch the 1.2.0 demo](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/releases/download/1.2.0/demo120.mp4)
 
 Install Python 3.12, then download `dap_app-1.2.0-py3-none-any.whl` from the
 **Assets** section of the [GitHub release](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/releases).
