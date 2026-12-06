@@ -370,6 +370,20 @@ Approved PDFs show the saved reviewer name and date. The export uses the
 current saved report, so save any pending edits before downloading.
 A missing report returns `404`. Downloading works with Ollama stopped.
 
+The renderer loads the [runtime template](export/templates/School_Social_Work_DAP_Session_Note.pdf).
+The [reference copy](../../../docs/templates/School_Social_Work_DAP_Session_Note.pdf)
+is retained for documentation; keep both copies synchronized when editing the form.
+
+To preview a synthetic export without starting either server, run the
+[preview utility](../../../scripts/preview_pdf.py) from the repository root:
+
+```shell
+python scripts/preview_pdf.py --long --approved
+```
+
+It opens the generated PDF in the default viewer and prints its temporary path.
+Omit the flags for a short draft preview.
+
 ## Tests
 
 Run the backend unit and integration tests from the repository root. These
