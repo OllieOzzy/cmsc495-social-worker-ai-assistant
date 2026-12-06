@@ -19,6 +19,10 @@ Major changes to the DAP Documentation Assistant.
   limited to pushes to `main` (including PR merges) and manual runs on `main`.
 - Live Ollama smoke tests also run on Intel macOS. The optional Ubuntu DAP
   quality and timing job waits for all four environment smoke jobs to pass.
+- The quality job exposes named setup, evaluation, summary, artifact-upload,
+  and diagnostic steps. Smoke and quality execution share the same Ollama
+  scripts; the ten cases, generation settings, assertions, and timing scope
+  are unchanged.
 
 ### Upgrade Notes
 

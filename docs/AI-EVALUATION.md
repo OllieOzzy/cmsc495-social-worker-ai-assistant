@@ -93,6 +93,31 @@ The workflow uses `qwen3:4b`; the app defaults to `qwen3:8b`. A result applies
 to the recorded model and environment, not to every model. Record a separate
 local evaluation for the model intended for the demonstration.
 
+### Visible evaluation stages
+
+The **DAP Quality and Timing Evaluation** job shows these steps directly in
+GitHub Actions. Python preparation and dependency installation have separate
+entries so setup failures are easy to identify.
+
+| Stage | Purpose |
+| --- | --- |
+| Check out project | Retrieve the selected code revision. |
+| Prepare Python 3.12 / Install evaluation dependencies | Set up the interpreter and install the pinned project requirements. |
+| Restore Ollama and model cache | Reuse the same OS- and architecture-specific cache used by smoke tests. |
+| Install Ollama if needed | Download and verify the pinned archive on a cache miss. |
+| Run DAP quality and timing evaluation | Start Ollama, ensure the model is available, preload it, run the existing ten cases, and stop the server. |
+| Publish quality and timing summary | Copy the existing summary into the GitHub job summary, including available results after failed tests. |
+| Upload DAP evaluation evidence | Preserve the existing JSON, CSV, Markdown, and pytest reports even when a test fails. |
+| Show diagnostic logs on failure | Display available Ollama logs to help explain startup or generation failures. |
+
+The [shared installer](../.github/actions/setup-live-ollama/install-ollama.ps1)
+and [suite runner](../.github/actions/setup-live-ollama/run-tests.ps1) are also
+used by the smoke-test action. Server startup, model preload, test execution,
+and cleanup stay in one execution step on every OS, preserving the Windows
+server-lifetime fix. The named summary step reuses the test report; it adds no
+model calls, assertions, timing samples, or retries. A setup failure may leave
+no report files; the summary step explains that and available logs remain visible.
+
 ## Cases and automated checks
 
 The ten cases cover missing follow-up, no reported improvement, an intervention

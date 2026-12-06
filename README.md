@@ -96,7 +96,9 @@ handwriting limitations. This version does not require login or user accounts.
 ├── 📁 .github/
 │   ├── 📁 actions/
 │   │   └── 📁 setup-live-ollama/
-│   │       └── ⚙️ action.yml
+│   │       ├── ⚙️ action.yml
+│   │       ├── 📜 install-ollama.ps1
+│   │       └── 📜 run-tests.ps1
 │   └── 📁 workflows/
 │       ├── ⚙️ ci.yml
 │       └── ⚙️ live-ollama.yml
@@ -360,6 +362,12 @@ and Intel macOS, verifying real generation, saving, and retrieval.
 When selected, the Ubuntu quality job follows after all four pass and records
 per-case response times alongside the ten content checks. Available quality
 results are uploaded even when an assertion fails.
+
+The quality job shows named steps for Python setup, dependencies, cache restore,
+Ollama installation, evaluation, summary publication, evidence upload, and
+failure diagnostics. The smoke and quality jobs share the same installation
+and execution scripts. The ten cases, pass/fail checks, and timing scope stay
+the same.
 
 See the [AI evaluation guide](docs/AI-EVALUATION.md) for the smoke-test procedure,
 case-by-case criteria, supporting test groups, timing methodology, archived
