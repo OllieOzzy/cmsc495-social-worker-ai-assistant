@@ -17,7 +17,7 @@ reviewer must still check accuracy, attribution, and unsupported details.
 * **Uncertainty & Denial Preservation:** Distinguishes secondhand reports from witnessed events, preserves client denials/disagreements, and avoids turning conditional statements (*"wants to try"*, *"might"*) into firm commitments.
 * **Out-of-Order Parsing:** Reads the entire note—including late additions or timestamped jumps—and sequences events chronologically when clear.
 * **Prompt Injection Defense:** Instructs the model to treat supplied notes strictly as source text and ignore any embedded commands.
-* **Human-in-the-Loop Design:** Outputs an **unapproved draft** without signatures or credentials, leaving final clinical sign-off to the social worker.
+* **Human-in-the-Loop Design:** Outputs an **unapproved draft** without signatures or credentials, leaving final review and approval to the social worker.
 
 ## Output Schema
 
@@ -39,7 +39,7 @@ review checklists or guarantee accurate attribution and section placement.
 ```json
 {
   "data": "What was reported, observed, or practiced during the session.",
-  "assessment": "Documented progress, explicit clinical observations, or response to interventions.",
+  "assessment": "Documented progress, professional observations, or response to interventions.",
   "plan": "Explicitly documented next steps, timing, conditions, or pending decisions."
 }
 ```
@@ -49,7 +49,7 @@ review checklists or guarantee accurate attribution and section placement.
 | Section | What It Captures | What It Excludes |
 | :--- | :--- | :--- |
 | **Data** | Direct quotes, reported concerns, witnessed behaviors, and interventions practiced in session. Relevant worries or reported threats remain here even when they concern the future. | Lists of planned actions, unverified rumors stated as fact, and personal names. |
-| **Assessment** | Student response to interventions, level of support/cueing needed, goal progress, and explicit clinician observations. | Activity descriptions already covered in Data, inferred diagnoses, or assumed improvement from completing a task. |
+| **Assessment** | Student response to interventions, level of support/cueing needed, goal progress, and documented social worker observations. | Activity descriptions already covered in Data, inferred diagnoses, or assumed improvement from completing a task. |
 | **Plan** | Agreed next steps, conditional plans, actor/timing details, and explicit statements that no follow-up is planned. | Inferred future meetings, unstated referrals, or turning suggestions into commitments. |
 
 ## Few-Shot Examples Included

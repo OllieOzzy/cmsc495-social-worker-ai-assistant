@@ -13,23 +13,25 @@ evidence, and limits rather than duplicating the general CI reference.
 
 | Group | Uses a real model? | Execution and purpose |
 | --- | --- | --- |
-| Live smoke test | Yes | The same generation-and-storage test runs in parallel on Ubuntu, Windows, and macOS. It checks basic compatibility and integration. |
+| Live smoke test | Yes | The same generation-and-storage test runs in parallel on Ubuntu, Windows, Apple Silicon macOS, and Intel macOS. It checks basic compatibility and integration. |
 | Live DAP quality cases | Yes | Ten fixed synthetic cases run on Ubuntu when selected, after all smoke jobs pass. They check specific content requirements and print drafts for review. |
 | Request timing | Yes, during the quality cases | Times the existing requests; it adds no separate model calls or speed threshold. |
 | Evaluation helper unit tests | No | Regular CI checks report generation, metadata, request/error recording, and selected assertion behavior using controlled responses. |
 | Application unit and integration tests | No live model | Regular CI exercises backend and frontend behavior, including mocked generation failures and report workflows. These establish software behavior, not model accuracy. |
 
-The three platform smoke jobs must all succeed before the optional quality job
+The four environment smoke jobs must all succeed before the optional quality job
 starts. When the quality option is unchecked, only the smoke jobs run. A smoke
 failure prevents quality evaluation; it is not recorded as a quality-case failure.
 
 ### Live smoke test: generation, saving, and retrieval
 
-The [smoke test](../tests/llm/test_live_ollama.py) follows these steps on each OS:
+The [smoke test](../tests/llm/test_live_ollama.py) follows these steps on each runner:
 
 1. The [shared setup action](../.github/actions/setup-live-ollama/action.yml)
    installs dependencies, restores cached Ollama/model files or downloads
-   missing files, starts Ollama, and preloads the configured model.
+   missing files, starts Ollama, and preloads the configured model. Cache keys
+   include the OS and CPU architecture, keeping Intel and Apple Silicon files
+   separate.
 2. The test creates a temporary SQLite database and a FastAPI application.
    `TestClient` invokes the backend in the test process. A separate FastAPI
    server and the Streamlit frontend are not started.
@@ -47,11 +49,12 @@ The [smoke test](../tests/llm/test_live_ollama.py) follows these steps on each O
 6. The action stops the Ollama server when the test finishes. Failed jobs show
    available Ollama logs to help distinguish startup and generation failures.
 
-The three jobs expose OS-specific setup, path, startup, and integration problems.
+The four jobs expose OS- and architecture-specific setup, path, startup, and
+integration problems.
 They do not establish comprehensive content quality, browser usability, or the
 behavior of an installed wheel. Smoke outcomes are recorded in their GitHub job
 results and logs; the downloadable DAP evaluation artifact contains the Ubuntu
-quality cases, not three copies of the smoke test.
+quality cases, not the four smoke-test results.
 
 ### Supporting software and reporting tests
 
@@ -76,8 +79,8 @@ is separate from the live smoke test and covers packaged resources and app use.
 1. Open **Actions → Live Ollama Test → Run workflow**.
 2. Choose the branch to evaluate.
 3. Enable **Run Ubuntu DAP quality cases with timings and review artifacts**.
-4. After all Windows, Ubuntu, and macOS smoke tests pass, the optional
-   **DAP Quality and Timing Evaluation** job runs on Ubuntu.
+4. After the Windows, Ubuntu, Apple Silicon macOS, and Intel macOS smoke jobs
+   all pass, the optional **DAP Quality and Timing Evaluation** job runs on Ubuntu.
 5. Read its run summary and download `dap-evaluation-<run-id>-<attempt>` from
    the workflow's **Artifacts** section. Artifacts are retained for 30 days;
    download evidence you want to retain for a report or release.
@@ -89,6 +92,31 @@ not an expected runtime. Timing does not add extra model generations.
 The workflow uses `qwen3:4b`; the app defaults to `qwen3:8b`. A result applies
 to the recorded model and environment, not to every model. Record a separate
 local evaluation for the model intended for the demonstration.
+
+### Visible evaluation stages
+
+The **DAP Quality and Timing Evaluation** job shows these steps directly in
+GitHub Actions. Python preparation and dependency installation have separate
+entries so setup failures are easy to identify.
+
+| Stage | Purpose |
+| --- | --- |
+| Check out project | Retrieve the selected code revision. |
+| Prepare Python 3.12 / Install evaluation dependencies | Set up the interpreter and install the pinned project requirements. |
+| Restore Ollama and model cache | Reuse the same OS- and architecture-specific cache used by smoke tests. |
+| Install Ollama if needed | Download and verify the pinned archive on a cache miss. |
+| Run DAP quality and timing evaluation | Start Ollama, ensure the model is available, preload it, run the existing ten cases, and stop the server. |
+| Publish quality and timing summary | Copy the existing summary into the GitHub job summary, including available results after failed tests. |
+| Upload DAP evaluation evidence | Preserve the existing JSON, CSV, Markdown, and pytest reports even when a test fails. |
+| Show diagnostic logs on failure | Display available Ollama logs to help explain startup or generation failures. |
+
+The [shared installer](../.github/actions/setup-live-ollama/install-ollama.ps1)
+and [suite runner](../.github/actions/setup-live-ollama/run-tests.ps1) are also
+used by the smoke-test action. Server startup, model preload, test execution,
+and cleanup stay in one execution step on every OS, preserving the Windows
+server-lifetime fix. The named summary step reuses the test report; it adds no
+model calls, assertions, timing samples, or retries. A setup failure may leave
+no report files; the summary step explains that and available logs remain visible.
 
 ## Cases and automated checks
 
@@ -245,7 +273,8 @@ Tests do not retry failed generations or replace failed results with another dra
 Each time surrounds one `TestClient` POST to `/reports/generate`, including the
 real Ollama request, output validation, and SQLite saving. App startup and test
 assertions are excluded. The measurement does not include browser rendering or
-network travel between a browser and FastAPI. CI preloads the model beforehand;
+network travel between a browser and FastAPI. Backend-to-Ollama loopback HTTP
+time is included. CI preloads the model beforehand;
 cold model startup is not measured. Local runs do not preload automatically.
 
 The summary reports median and slowest times for successful HTTP requests.
@@ -353,8 +382,8 @@ commit to examine variation. Add later results without replacing the baseline
 or presenting revised checks as if they had been used in the original run.
 Download artifacts before their retention period expires.
 
-For the paper, use this history as evidence of iterative development,
-verification and validation, and critical evaluation of measurement limits.
+When reporting these results, use this history as evidence of iterative
+development, verification and validation, and evaluation of measurement limits.
 Discuss what was learned and what remains uncertain; do not claim that prompt
 refinement alone established accuracy or production readiness.
 

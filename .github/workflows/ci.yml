@@ -237,7 +237,7 @@ jobs:
             --show-missing --precision=2 --fail-under=90 \
             --format=markdown >> "$GITHUB_STEP_SUMMARY"
 
-  # Build on branch pushes; release-candidate validation keeps its main-branch gate.
+  # Build on branch pushes, PRs to main, and manual runs on main.
   build-wheel:
     name: Build Wheel
     if: >-
@@ -287,17 +287,14 @@ jobs:
 
   validate-wheel:
     name: Validate Wheel (${{ matrix.os }})
-    if: >-
-      (github.event_name == 'pull_request' && github.base_ref == 'main') ||
-      (github.ref == 'refs/heads/main' &&
-       (github.event_name == 'push' || github.event_name == 'workflow_dispatch'))
+    # Validate every successful build, including builds on non-main branches.
     needs: build-wheel
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, ubuntu-24.04, macos-15]
+        os: [windows-2025, ubuntu-24.04, macos-15, macos-15-intel]
     steps:
       - uses: actions/checkout@v7
         with:

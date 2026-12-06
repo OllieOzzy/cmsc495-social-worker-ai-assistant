@@ -66,7 +66,7 @@ class ReportMetadata(BaseModel):
     @field_validator("start_time", "end_time")
     @classmethod
     def validate_session_time(cls, value: time | None) -> time | None:
-        """Accept local times with no timezone or nonzero seconds."""
+        """Require timezone-free times with zero seconds and microseconds."""
         if value is not None and (
             value.tzinfo is not None or value.second or value.microsecond
         ):

@@ -16,6 +16,8 @@ The links below identify project artifacts associated with each area.
   the backend workflow.
 - Supported system architecture, application packaging, CI automation, and
   backend documentation.
+- Helped prepare the project demonstration and provided technical guidance
+  for the team's video presentation.
 
 Related artifacts: [backend guide](src/documentation_assistant/backend/README.md),
 [report API](src/documentation_assistant/backend/api/reports.py),
@@ -50,6 +52,8 @@ Related artifacts: [frontend guide](src/documentation_assistant/frontend/README.
   refinement of the generation instructions.
 - Contributed evaluation findings and feedback to support AI integration and
   testing.
+- Led preparation of the team's video presentation, including narration and
+  the demonstration walkthrough.
 
 Related artifacts: [AI evaluation guide](docs/AI-EVALUATION.md),
 [recorded evaluation runs](docs/evaluation/), and

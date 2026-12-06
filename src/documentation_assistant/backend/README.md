@@ -1,6 +1,6 @@
 # FastAPI Backend
 
-The 1.2.0 FastAPI backend supports manual and AI-assisted DAP drafts, searchable
+The 1.2.1 FastAPI backend supports manual and AI-assisted DAP drafts, searchable
 report history, document text extraction, review and approval, and PDF downloads. It saves source notes
 and reports in SQLite and uses local Ollama for AI generation. Use synthetic
 student data for development and testing.
@@ -141,7 +141,7 @@ timeouts `504`. The renderer processes PDF pages rather than relying solely on
 embedded text. Ollama is not involved.
 
 See [document import](../../../docs/DOCUMENT-IMPORT.md) for setup, data handling,
-handwriting limitations, frontend review, and tests. This 1.2.0 workflow has
+handwriting limitations, frontend review, and tests. This 1.2.1 workflow has
 no login requirement; report and document routes are intended for trusted local use.
 
 ## Local Setup
@@ -369,6 +369,20 @@ Drafts have a `-draft.pdf` filename suffix and **DRAFT** on every page.
 Approved PDFs show the saved reviewer name and date. The export uses the
 current saved report, so save any pending edits before downloading.
 A missing report returns `404`. Downloading works with Ollama stopped.
+
+The renderer loads the [runtime template](export/templates/School_Social_Work_DAP_Session_Note.pdf).
+The [reference copy](../../../docs/templates/School_Social_Work_DAP_Session_Note.pdf)
+is retained for documentation; keep both copies synchronized when editing the form.
+
+To preview a synthetic export without starting either server, run the
+[preview utility](../../../scripts/preview_pdf.py) from the repository root:
+
+```shell
+python scripts/preview_pdf.py --long --approved
+```
+
+It opens the generated PDF in the default viewer and prints its temporary path.
+Omit the flags for a short draft preview.
 
 ## Tests
 

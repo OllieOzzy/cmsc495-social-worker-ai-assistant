@@ -1,6 +1,6 @@
 # Streamlit Frontend
 
-The 1.2.0 frontend lets school social workers create, review, and download Data,
+The 1.2.1 frontend lets school social workers create, review, and download Data,
 Assessment, and Plan (DAP) reports. It also imports reviewed document text into
 Session Notes and sends report and extraction requests to FastAPI.
 
@@ -213,16 +213,17 @@ Set `PYTHONPATH` so Streamlit can import the frontend modules from `src`.
 
 ```powershell
 $env:PYTHONPATH = (Resolve-Path src).Path
-python -m streamlit run src/documentation_assistant/frontend/app.py
+python -m streamlit run src/documentation_assistant/frontend/app.py --server.address 127.0.0.1
 ```
 
 **macOS and Linux (bash or zsh)**
 
 ```bash
-PYTHONPATH="$PWD/src" python -m streamlit run src/documentation_assistant/frontend/app.py
+PYTHONPATH="$PWD/src" python -m streamlit run src/documentation_assistant/frontend/app.py --server.address 127.0.0.1
 ```
 
-Open the **Local URL** printed by Streamlit, usually `http://localhost:8501`.
+Open the **Local URL** printed by Streamlit, usually `http://127.0.0.1:8501`.
+Both development servers bind to loopback for this unauthenticated local workflow.
 The frontend uses `http://127.0.0.1:8000` for FastAPI by default. If FastAPI runs
 at a different address, set `DAP_API_URL` before launching Streamlit.
 
@@ -331,7 +332,8 @@ responses are mocked, so both suites run without a model download.
 Both suites run in the existing **Unit Tests** and **Integration Tests** CI jobs.
 Coverage combines both suites and requires at least 90% separately for backend
 and frontend. The installed-wheel validation also checks real PNG/PDF recognition,
-manual draft creation, saving, and PDF export on Windows, Ubuntu, and macOS.
+manual draft creation, saving, and PDF export on Windows, Ubuntu, and both
+Apple Silicon and Intel macOS runners.
 
 ## Troubleshooting
 

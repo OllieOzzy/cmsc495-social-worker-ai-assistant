@@ -18,7 +18,7 @@ class InvalidModelResponse(Exception):
 
 
 async def generate_dap(notes: str, client: httpx.AsyncClient) -> DAPSections:
-    """Generate three nonblank DAP sections from synthetic session notes.
+    """Generate three nonblank DAP sections from the supplied session notes.
 
     Raise InvalidModelResponse if Ollama's reply is incomplete or malformed.
     The reviewer checks the draft's accuracy against the source notes.

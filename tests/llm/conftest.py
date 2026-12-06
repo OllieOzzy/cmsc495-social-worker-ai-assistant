@@ -56,7 +56,8 @@ def evaluation_metadata():
         "measurement": (
             "Seconds around TestClient POST /reports/generate, including model "
             "generation, validation and SQLite saving. Excludes application startup, "
-            "model preload, metadata collection, browser rendering and network transit. "
+            "model preload, metadata collection, browser rendering and browser-to-server "
+            "network travel. Backend-to-Ollama loopback HTTP time is included. "
             "One request per different synthetic case; timings are informational."
         ),
     }
