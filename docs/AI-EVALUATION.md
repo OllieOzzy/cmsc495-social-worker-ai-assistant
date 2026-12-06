@@ -273,7 +273,8 @@ Tests do not retry failed generations or replace failed results with another dra
 Each time surrounds one `TestClient` POST to `/reports/generate`, including the
 real Ollama request, output validation, and SQLite saving. App startup and test
 assertions are excluded. The measurement does not include browser rendering or
-network travel between a browser and FastAPI. CI preloads the model beforehand;
+network travel between a browser and FastAPI. Backend-to-Ollama loopback HTTP
+time is included. CI preloads the model beforehand;
 cold model startup is not measured. Local runs do not preload automatically.
 
 The summary reports median and slowest times for successful HTTP requests.
@@ -381,8 +382,8 @@ commit to examine variation. Add later results without replacing the baseline
 or presenting revised checks as if they had been used in the original run.
 Download artifacts before their retention period expires.
 
-For the paper, use this history as evidence of iterative development,
-verification and validation, and critical evaluation of measurement limits.
+When reporting these results, use this history as evidence of iterative
+development, verification and validation, and evaluation of measurement limits.
 Discuss what was learned and what remains uncertain; do not claim that prompt
 refinement alone established accuracy or production readiness.
 
