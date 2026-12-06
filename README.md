@@ -38,6 +38,9 @@ py -3.12 -m venv .venv
 
 ### macOS and Linux
 
+For Intel Mac installation requirements and the original 1.2.0 wheel's OCR
+dependency limitation, see [document import setup](docs/DOCUMENT-IMPORT.md#setup).
+
 ```sh
 python3.12 -m venv .venv
 ./.venv/bin/python -m pip install ./dap_app-1.2.0-py3-none-any.whl
@@ -248,10 +251,10 @@ flowchart TD
     Candidate --> ValidateEligible{"PR to main, push to main,<br/>or manual run on main?"}
     ValidateEligible -->|"Yes"| Windows["Validate on Windows"]
     ValidateEligible -->|"Yes"| Linux["Validate on Ubuntu"]
-    ValidateEligible -->|"Yes"| Mac["Validate on macOS"]
+    ValidateEligible -->|"Yes"| Mac["Validate on macOS<br/>Apple Silicon and Intel"]
     ValidateEligible -->|"Other branch push"| CandidateReady["Candidate ready; skip validation"]
 
-    Windows --> Validated["All three wheel validations pass"]
+    Windows --> Validated["All wheel validations pass"]
     Linux --> Validated
     Mac --> Validated
     Validated --> ReleaseEligible{"Push or manual run<br/>on main?"}
@@ -289,8 +292,8 @@ manual runs. It uses Ubuntu 24.04 and Python 3.12 for the Python checks.
 | Integration Tests | Pytest checks FastAPI and SQLite workflows, reviewed document imports, Streamlit report actions, recovery, proxy handling, pagination, and PDF downloads. |
 | Coverage Report | Combines unit and integration coverage and requires 90% independently for backend and frontend. Both reports are published even if one threshold fails. |
 | Build Wheel | Builds a candidate wheel after checks pass on branch pushes, PRs targeting `main`, and manual runs on `main`. |
-| Validate Wheel | Installs the wheel on Ubuntu, Windows, and macOS with Python 3.12, performs real PNG/PDF recognition, and checks saving a draft and exporting a PDF. |
-| Upload Validated Wheel | Adds the versioned ZIP after all three validations pass, only on pushes or manual runs on `main`. |
+| Validate Wheel | Installs the wheel on Ubuntu, Windows, and both Apple Silicon and Intel macOS runners with Python 3.12, performs real PNG/PDF recognition, and checks saving a draft and exporting a PDF. |
+| Upload Validated Wheel | Adds the versioned ZIP after all wheel validations pass, only on pushes or manual runs on `main`. |
 
 Linting, formatting, security checks, unit tests, and integration tests run in
 parallel. Coverage waits for both test jobs. The wheel build waits for coverage

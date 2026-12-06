@@ -2,6 +2,17 @@
 
 Major changes to the DAP Documentation Assistant.
 
+## Unreleased
+
+### Fixed
+
+- Pinned ONNX Runtime to 1.23.2 on every platform to provide a Python 3.12
+  package for Intel Macs running macOS 13 or newer. The original 1.2.0 wheel
+  retains its 1.32.0 requirement; the fix requires a rebuilt wheel or source
+  installation.
+- Added Intel macOS installed-wheel validation alongside Windows, Ubuntu,
+  and Apple Silicon macOS, including real PNG/PDF recognition.
+
 ## 1.2.0
 
 This release adds local document import while retaining the existing workflow

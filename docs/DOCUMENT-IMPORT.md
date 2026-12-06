@@ -16,6 +16,12 @@ dependencies. The pinned RapidOCR package includes its recognition models.
 Extraction runs locally without Ollama, an LLM, a Tesseract executable, or a
 cloud OCR service. Installing packages still requires access to their downloads.
 
+This checkout pins ONNX Runtime to 1.23.2 on every platform. Its Python 3.12
+Intel Mac package requires macOS 13 or newer. The original 1.2.0 release wheel
+pins ONNX Runtime 1.32.0, which has no Intel macOS package. Intel Mac users
+need this source checkout or a wheel rebuilt from it; installing the older
+runtime alone does not change the original wheel's dependency requirement.
+
 ## Upload and Review
 
 1. On the Session Notes screen, click **Import document**.
@@ -100,9 +106,9 @@ and drag-and-drop in the browser too.
 
 The installed-wheel checker runs real PNG and PDF recognition using generated
 synthetic inputs, then verifies the existing report/PDF workflow. The existing
-Windows, Ubuntu, and macOS validation jobs run this checker; hosted results are
-needed to confirm the new OCR dependencies on all three platforms. No separate
-OCR CI workflow or model download step is required.
+Windows, Ubuntu, Apple Silicon macOS, and Intel macOS validation jobs run this
+checker; hosted results are needed to confirm the pinned OCR dependencies on
+each runner. No separate OCR CI workflow or model download step is required.
 
 Manually test synthetic handwritten notes from multiple writers before relying
 on handwriting recognition. Compare the extracted text against each original,
