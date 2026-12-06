@@ -29,6 +29,10 @@ menu, and run `ollama list` to check that the server responds.
 
 ### macOS (Terminal)
 
+Ollama requires macOS Sonoma 14 or newer. Apple Silicon supports CPU and GPU
+inference; Intel Macs use CPU inference. These are Ollama's requirements,
+separate from the OCR runtime's macOS 13 minimum for Intel Mac packages.
+
 Open the Ollama disk image, move Ollama to **Applications**, and launch it.
 Follow the app's prompt to make the `ollama` command available in Terminal.
 [Ollama macOS setup](https://docs.ollama.com/macos)
@@ -180,7 +184,8 @@ Inspect the `PROCESSOR` column:
 
 - `100% GPU`: the model is loaded on the GPU.
 - A CPU/GPU split: part of the model runs on the CPU and uses system memory.
-- CPU-only execution: investigate GPU compatibility, drivers, and available memory.
+- CPU-only execution: expected on Intel Macs or other CPU-only setups. If you
+  expected GPU use, check compatibility, drivers, and available memory.
 
 For NVIDIA GPU memory usage on Windows or Linux:
 
