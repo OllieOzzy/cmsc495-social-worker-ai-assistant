@@ -15,7 +15,9 @@ and shared testing work.
 
 [Watch the 1.2.0 demo](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/releases/download/1.2.0/demo120.mp4)
 
-Install Python 3.12, then download `dap_app-1.2.0-py3-none-any.whl` from the
+The recorded workflow also applies to 1.2.1.
+
+Install Python 3.12, then download `dap_app-1.2.1-py3-none-any.whl` from the
 **Assets** section of the [GitHub release](https://github.com/OllieOzzy/cmsc495-social-worker-ai-assistant/releases).
 Save the wheel in a folder you want to use for the app and open a terminal in that folder.
 Installation downloads the required Python dependencies. The `dap-assistant`
@@ -32,18 +34,19 @@ Once `py -3.12 --version` shows Python 3.12, run the commands below. If
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install .\dap_app-1.2.0-py3-none-any.whl
+.\.venv\Scripts\python.exe -m pip install .\dap_app-1.2.1-py3-none-any.whl
 .\.venv\Scripts\dap-assistant.exe
 ```
 
 ### macOS and Linux
 
-For Intel Mac installation requirements and the original 1.2.0 wheel's OCR
-dependency limitation, see [document import setup](docs/DOCUMENT-IMPORT.md#setup).
+The pinned OCR runtime's Python 3.12 package requires macOS 13 or newer on Intel
+Macs. Version 1.2.1 fixes the original 1.2.0 wheel's ONNX Runtime dependency pin;
+see [document import setup](docs/DOCUMENT-IMPORT.md#setup).
 
 ```sh
 python3.12 -m venv .venv
-./.venv/bin/python -m pip install ./dap_app-1.2.0-py3-none-any.whl
+./.venv/bin/python -m pip install ./dap_app-1.2.1-py3-none-any.whl
 ./.venv/bin/dap-assistant
 ```
 
@@ -55,7 +58,7 @@ for platform-specific instructions.
 The app saves reports in `data/dap.db` under the folder where you launched it.
 Press **Ctrl+C** in the launch terminal to stop the app.
 
-### Upgrade from 1.0.0 or 1.1.0
+### Upgrade an existing installation
 
 Stop the app before upgrading. Keep a backup of `data/dap.db` while the app
 is stopped, or back up the file selected by `DAP_DB_PATH` if you configured
@@ -72,7 +75,7 @@ drafting. See the [Ollama guide](docs/LOCAL-OLLAMA-SETUP.md) to choose another m
 
 ## Document Import
 
-In 1.2.0, **Import document** accepts PNG, JPEG, and PDF files.
+**Import document** accepts PNG, JPEG, and PDF files.
 Extract text locally, correct the preview, then explicitly append it to or replace
 Session Notes. Ollama is not required for extraction or manual drafting.
 See the [document import guide](docs/DOCUMENT-IMPORT.md) for setup, limits, and
@@ -248,18 +251,16 @@ flowchart TD
     Eligible -->|"Other CI runs"| Skip["Skip wheel jobs"]
 
     Build --> Candidate["Upload candidate wheel"]
-    Candidate --> ValidateEligible{"PR to main, push to main,<br/>or manual run on main?"}
-    ValidateEligible -->|"Yes"| Windows["Validate on Windows"]
-    ValidateEligible -->|"Yes"| Linux["Validate on Ubuntu"]
-    ValidateEligible -->|"Yes"| Mac["Validate on macOS<br/>Apple Silicon and Intel"]
-    ValidateEligible -->|"Other branch push"| CandidateReady["Candidate ready; skip validation"]
+    Candidate --> Windows["Validate on Windows"]
+    Candidate --> Linux["Validate on Ubuntu"]
+    Candidate --> Mac["Validate on macOS<br/>Apple Silicon and Intel"]
 
     Windows --> Validated["All wheel validations pass"]
     Linux --> Validated
     Mac --> Validated
     Validated --> ReleaseEligible{"Push or manual run<br/>on main?"}
-    ReleaseEligible -->|"Yes"| Upload["Upload dap-app-1.2.0.zip"]
-    ReleaseEligible -->|"Pull request"| Ready["PR wheel validation complete"]
+    ReleaseEligible -->|"Yes"| Upload["Upload dap-app-1.2.1.zip"]
+    ReleaseEligible -->|"Other branch or pull request"| Ready["Candidate wheel validation complete"]
 
     classDef trigger fill:#F1F5F9,stroke:#64748B,color:#0F172A,stroke-width:2px
     classDef checks fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:2px
@@ -268,11 +269,11 @@ flowchart TD
     classDef decision fill:#FEF3C7,stroke:#B45309,color:#78350F,stroke-width:2px
     classDef artifact fill:#DCFCE7,stroke:#15803D,color:#14532D,stroke-width:2px
 
-    class Start,Skip,Ready,CandidateReady trigger
+    class Start,Skip,Ready trigger
     class Checks,Unit,Integration,Coverage checks
     class Build build
     class Windows,Linux,Mac,Validated validation
-    class Eligible,ValidateEligible,ReleaseEligible decision
+    class Eligible,ReleaseEligible decision
     class Upload,Candidate artifact
 ```
 
@@ -292,17 +293,18 @@ manual runs. It uses Ubuntu 24.04 and Python 3.12 for the Python checks.
 | Integration Tests | Pytest checks FastAPI and SQLite workflows, reviewed document imports, Streamlit report actions, recovery, proxy handling, pagination, and PDF downloads. |
 | Coverage Report | Combines unit and integration coverage and requires 90% independently for backend and frontend. Both reports are published even if one threshold fails. |
 | Build Wheel | Builds a candidate wheel after checks pass on branch pushes, PRs targeting `main`, and manual runs on `main`. |
-| Validate Wheel | Installs the wheel on Ubuntu, Windows, and both Apple Silicon and Intel macOS runners with Python 3.12, performs real PNG/PDF recognition, and checks saving a draft and exporting a PDF. |
+| Validate Wheel | Follows every successful wheel build. Installs the wheel on Ubuntu, Windows, and both Apple Silicon and Intel macOS runners with Python 3.12, performs real PNG/PDF recognition, and checks saving a draft and exporting a PDF. |
 | Upload Validated Wheel | Adds the versioned ZIP after all wheel validations pass, only on pushes or manual runs on `main`. |
 
 Linting, formatting, security checks, unit tests, and integration tests run in
 parallel. Coverage waits for both test jobs. The wheel build waits for coverage
 and all other checks to pass. Branch pushes build and upload `app-wheel-candidate`.
-Cross-platform validation runs on pull requests targeting `main`, pushes to
-`main` (including PR merges), and manual runs on `main`. Other branch pushes
-skip validation; PRs targeting other branches skip wheel jobs in the PR run.
-The final versioned artifact upload runs only on pushes and manual runs on
-`main`; PR runs upload a candidate wheel only for cross-platform validation.
+Every successful wheel build triggers the four parallel validation jobs,
+including builds from pushes to release-candidate and feature branches.
+PRs targeting other branches skip wheel jobs in the PR run; their branch-push
+runs still build and validate the candidate. The final versioned artifact
+upload runs only on pushes to `main` (including PR merges) and manual runs on
+`main`. Other runs retain the candidate artifact for validation.
 The regular pipeline uses synthetic data and mocks
 Ollama responses where needed, so it runs without Ollama or a GPU. View the
 results under **Actions → CI Pipeline**.
@@ -330,10 +332,12 @@ flowchart TD
     Start["Manually run Live Ollama Test"]
     Start --> Ubuntu["Ubuntu smoke test"]
     Start --> Windows["Windows smoke test"]
-    Start --> Mac["macOS smoke test"]
+    Start --> Mac["Apple Silicon macOS smoke test"]
+    Start --> IntelMac["Intel macOS smoke test"]
     Ubuntu --> Passed["All smoke tests pass"]
     Windows --> Passed
     Mac --> Passed
+    IntelMac --> Passed
     Passed -->|"If quality tests are selected"| Quality["Ubuntu DAP quality checks and request timings"]
     Quality --> Evidence["Summary and downloadable drafts, timings, and review checklist"]
 
@@ -342,7 +346,7 @@ flowchart TD
     classDef quality fill:#FEF3C7,stroke:#B45309,color:#78350F,stroke-width:2px
 
     class Start trigger
-    class Ubuntu,Windows,Mac,Passed smoke
+    class Ubuntu,Windows,Mac,IntelMac,Passed smoke
     class Quality,Evidence quality
 ```
 
@@ -351,8 +355,9 @@ The [live workflow](.github/workflows/live-ollama.yml) is started manually and
 runs Ollama with `qwen3:4b`. It has two kinds of tests: smoke tests for basic
 compatibility and optional quality tests for generated report content.
 
-The three platform smoke jobs verify real generation, saving, and retrieval.
-When selected, the Ubuntu quality job follows after all three pass and records
+The four environment smoke jobs cover Ubuntu, Windows, Apple Silicon macOS,
+and Intel macOS, verifying real generation, saving, and retrieval.
+When selected, the Ubuntu quality job follows after all four pass and records
 per-case response times alongside the ten content checks. Available quality
 results are uploaded even when an assertion fails.
 
@@ -397,6 +402,18 @@ Official repositories and documentation for the tools used in this project:
 - [pytest documentation](https://docs.pytest.org/en/stable/) — Writing and running automated tests.
 - [GitHub Actions documentation](https://docs.github.com/en/actions) — Configuring CI workflows and automated checks.
 - [Ruff documentation](https://docs.astral.sh/ruff/) — Checking Python code quality and formatting.
+
+## Release 1.2.1
+
+See the [changelog](CHANGELOG.md#121) for patch details and upgrade notes.
+
+- **Intel Mac dependency compatibility.** Pin ONNX Runtime to 1.23.2 on every
+  platform, providing a Python 3.12 package for Intel Macs on macOS 13 or newer.
+- **Validation after every build.** Run the four installed-wheel checks after
+  every successful build, including non-main branch pushes. Final versioned
+  uploads remain limited to pushes and manual runs on `main`.
+- **Intel Mac live smoke test.** Add Intel macOS to the Live Ollama matrix;
+  optional Ubuntu quality evaluation waits for all four smoke jobs.
 
 ## Release 1.2.0
 

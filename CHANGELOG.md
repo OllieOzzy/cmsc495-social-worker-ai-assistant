@@ -2,16 +2,32 @@
 
 Major changes to the DAP Documentation Assistant.
 
-## Unreleased
+## 1.2.1
 
 ### Fixed
 
 - Pinned ONNX Runtime to 1.23.2 on every platform to provide a Python 3.12
   package for Intel Macs running macOS 13 or newer. The original 1.2.0 wheel
-  retains its 1.32.0 requirement; the fix requires a rebuilt wheel or source
-  installation.
+  retains its 1.32.0 requirement; install the 1.2.1 wheel to receive the fix.
 - Added Intel macOS installed-wheel validation alongside Windows, Ubuntu,
   and Apple Silicon macOS, including real PNG/PDF recognition.
+
+### Changed
+
+- Installed-wheel validation follows every successful wheel build, including
+  builds on non-main branch pushes. The final versioned artifact upload stays
+  limited to pushes to `main` (including PR merges) and manual runs on `main`.
+- Live Ollama smoke tests also run on Intel macOS. The optional Ubuntu DAP
+  quality and timing job waits for all four environment smoke jobs to pass.
+
+### Upgrade Notes
+
+- Stop the app, back up its database, and install
+  `dap_app-1.2.1-py3-none-any.whl` with the existing environment's Python.
+  The dependency update installs ONNX Runtime 1.23.2 automatically.
+- Retain the same working folder or `DAP_DB_PATH`. This patch does not change
+  the report database schema or the manual, AI-assisted, and document-import
+  workflows. The existing 1.2.0 demo still illustrates the application workflow.
 
 ## 1.2.0
 

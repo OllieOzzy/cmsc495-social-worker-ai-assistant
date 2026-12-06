@@ -2,7 +2,7 @@
 
 ## Setup
 
-Document import is included in 1.2.0. Installing the 1.2.0 wheel also installs
+Document import is included in 1.2.1. Installing the 1.2.1 wheel also installs
 its OCR dependencies. For a source checkout, run this from the repository root
 with your Python 3.12 environment active:
 
@@ -16,11 +16,11 @@ dependencies. The pinned RapidOCR package includes its recognition models.
 Extraction runs locally without Ollama, an LLM, a Tesseract executable, or a
 cloud OCR service. Installing packages still requires access to their downloads.
 
-This checkout pins ONNX Runtime to 1.23.2 on every platform. Its Python 3.12
+Version 1.2.1 pins ONNX Runtime to 1.23.2 on every platform. Its Python 3.12
 Intel Mac package requires macOS 13 or newer. The original 1.2.0 release wheel
 pins ONNX Runtime 1.32.0, which has no Intel macOS package. Intel Mac users
-need this source checkout or a wheel rebuilt from it; installing the older
-runtime alone does not change the original wheel's dependency requirement.
+should install the 1.2.1 wheel or use this source checkout. Installing the older
+runtime alone does not change the original 1.2.0 wheel's dependency requirement.
 
 ## Upload and Review
 
@@ -105,10 +105,11 @@ AppTest substitutes the browser file chooser boundary; manually check browsing
 and drag-and-drop in the browser too.
 
 The installed-wheel checker runs real PNG and PDF recognition using generated
-synthetic inputs, then verifies the existing report/PDF workflow. The existing
-Windows, Ubuntu, Apple Silicon macOS, and Intel macOS validation jobs run this
-checker; hosted results are needed to confirm the pinned OCR dependencies on
-each runner. No separate OCR CI workflow or model download step is required.
+synthetic inputs, then verifies the existing report/PDF workflow. Every successful
+CI wheel build triggers Windows, Ubuntu, Apple Silicon macOS, and Intel macOS
+validation jobs using this checker. Hosted results are needed to confirm the
+pinned OCR dependencies on each runner. No separate OCR CI workflow or model
+download step is required.
 
 Manually test synthetic handwritten notes from multiple writers before relying
 on handwriting recognition. Compare the extracted text against each original,
