@@ -43,13 +43,55 @@ jobs:
     timeout-minutes: 45
 
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out project
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Run DAP quality tests
-        uses: ./.github/actions/setup-live-ollama
+
+      - name: Prepare Python 3.12
+        uses: actions/setup-python@v7
         with:
-          suite: quality
+          python-version: '3.12'
+      - name: Install evaluation dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Restore Ollama and model cache
+        id: ollama-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/ollama
+            ${{ runner.temp }}/ollama-models
+          key: ${{ runner.os }}-${{ runner.arch }}-ollama-${{ env.OLLAMA_VERSION }}-${{ env.OLLAMA_MODEL }}-v1
+
+      - name: Install Ollama if needed
+        if: steps.ollama-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: ./.github/actions/setup-live-ollama/install-ollama.ps1
+
+      - name: Run DAP quality and timing evaluation
+        env:
+          OLLAMA_MODELS: ${{ runner.temp }}/ollama-models
+          TEST_SUITE: quality
+        shell: pwsh
+        run: |
+          # Publish the existing report in the following named step.
+          $env:GITHUB_STEP_SUMMARY = ''
+          ./.github/actions/setup-live-ollama/run-tests.ps1
+
+      - name: Publish quality and timing summary
+        if: ${{ always() }}
+        shell: pwsh
+        run: |
+          $summary = 'build/ollama-evaluation/summary.md'
+          if (Test-Path -LiteralPath $summary) {
+            Get-Content -LiteralPath $summary -Raw -Encoding utf8 |
+              Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          } else {
+            'No evaluation summary was produced. Check the setup and test steps.' |
+              Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          }
+
       # Keep failed drafts and measurements available when assertions fail.
       - name: Upload DAP evaluation evidence
         if: ${{ always() }}
@@ -59,3 +101,8 @@ jobs:
           path: build/ollama-evaluation/
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Show diagnostic logs on failure
+        if: failure()
+        shell: pwsh
+        run: Get-ChildItem -LiteralPath $env:RUNNER_TEMP -Filter 'ollama*.log' | Get-Content
