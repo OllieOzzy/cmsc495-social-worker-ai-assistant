@@ -6,7 +6,7 @@ pillow==13.0.0
 pypdf==7.0.1
 pypdfium2==5.15.2
 rapidocr==3.10.0
-onnxruntime==1.32.0
+onnxruntime==1.23.2
 reportlab==5.1.0
 uvicorn==0.54.0
 
