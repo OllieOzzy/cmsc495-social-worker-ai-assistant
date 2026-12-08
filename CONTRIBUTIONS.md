@@ -35,6 +35,8 @@ Related artifacts: [backend guide](src/documentation_assistant/backend/README.md
 - Worked on forms, navigation, service-status controls, and user feedback
   throughout the report workflow.
 - Supported frontend testing and interface refinements based on team feedback.
+- Led preparation of the team's video presentation, including narration and
+  the demonstration walkthrough.
 
 Related artifacts: [frontend guide](src/documentation_assistant/frontend/README.md),
 [report screens](src/documentation_assistant/frontend/reports.py),
@@ -52,8 +54,7 @@ Related artifacts: [frontend guide](src/documentation_assistant/frontend/README.
   refinement of the generation instructions.
 - Contributed evaluation findings and feedback to support AI integration and
   testing.
-- Led preparation of the team's video presentation, including narration and
-  the demonstration walkthrough.
+- Assisted with preparation of the team's video presentation.
 
 Related artifacts: [AI evaluation guide](docs/AI-EVALUATION.md),
 [recorded evaluation runs](docs/evaluation/), and
